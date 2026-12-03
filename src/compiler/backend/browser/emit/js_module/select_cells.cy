@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: script facts and caller selection -> validated Rust cell-name JSON.
 import { ComponentUnit } from .compiler.component_unit;
 import { CellSelection } from .compiler.backend.browser.emit.cell_selection;
@@ -50,5 +51,5 @@ pub fn select(unit: &const ComponentUnit, selection: &const CellSelection): stri
         i = i + 1;
     }
     append(&out, "]");
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }

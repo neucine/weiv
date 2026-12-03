@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: conditional render nodes with fixed branches -> boundary lifecycle helpers.
 import { RenderDocument } from .compiler.backend.browser.render_tree.tree;
 import { EvaluatorPlan, EvaluatorSite } from .compiler.backend.browser.emit.evaluator_plan;
@@ -41,9 +42,9 @@ fn static_value(source: []const u8, tree: &const RenderDocument, node_id: usize,
     switch payload {
         .element(value) => {
             for attribute in value.attributes {
-                if string.from(source[attribute.name.start..attribute.name.end]) == name {
+                if valid_text.from_bytes(source[attribute.name.start..attribute.name.end]) == name {
                     if attribute.value is span {
-                        return string.from(source[span.start..span.end]);
+                        return valid_text.from_bytes(source[span.start..span.end]);
                     }
                     const present: ?string = "";
                     return present;
@@ -84,7 +85,7 @@ pub fn emit_fixed_updates(source: []const u8, tree: &const RenderDocument, roots
                             if index is none {
                                 throw JavaScriptError.evaluator_plan_mismatch;
                             }
-                            const target = string.from(source[binding.name.start..binding.name.end]);
+                            const target = valid_text.from_bytes(source[binding.name.start..binding.name.end]);
                             const name = suffix(target);
                             const ref = value.ref_id;
                             append(out, $"{indentation}updateRegion_attribute_{ref}_{name}(instance, {scope_name}, {refs_name});\n");
@@ -165,7 +166,7 @@ pub fn emit(source: []const u8, tree: &const RenderDocument, scope: string, plan
         }
         id = id + 1;
     }
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }
 
 pub fn updates(tree: &const RenderDocument): string {
@@ -182,7 +183,7 @@ pub fn updates(tree: &const RenderDocument): string {
         }
         id = id + 1;
     }
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }
 
 pub fn destroy(tree: &const RenderDocument, selected: usize): string {
@@ -199,5 +200,5 @@ pub fn destroy(tree: &const RenderDocument, selected: usize): string {
         }
         id = id + 1;
     }
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }

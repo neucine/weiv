@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: byte-exact JavaScript literals, HTML entity decoding and output primitives.
 import { decode } from .compiler.backend.browser.emit.js_module.html_entities;
 pub fn append(out: &List<u8>, value: string): void {
@@ -108,7 +109,7 @@ pub fn emit_html_string(value: string, out: &List<u8>): void {
                 end = end + 1;
             }
             if end < bytes.len() and end - cursor <= 40 {
-                const entity = string.from(bytes[cursor + 1..end]);
+                const entity = valid_text.from_bytes(bytes[cursor + 1..end]);
                 if decode(entity) is text {
                     append(&decoded, text);
                     cursor = end + 1;
@@ -125,7 +126,7 @@ pub fn emit_html_string(value: string, out: &List<u8>): void {
             cursor = cursor + 1;
         }
     }
-    emit_string(string.from(decoded.view()), out);
+    emit_string(valid_text.from_bytes(decoded.view()), out);
 }
 pub fn ref_name(id: usize): string {
     return $"__ref_{id}";

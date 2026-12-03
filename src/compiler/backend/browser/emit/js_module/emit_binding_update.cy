@@ -1,6 +1,7 @@
+import .compiler.valid_text;
 // Operation: one binding + typed evaluator call -> reference DOM update statements.
 import { append, emit_html_string, indent } from .compiler.backend.browser.emit.js_module.write_javascript;
-import std.mem;
+import std.slice;
 pub fn suffix(value: string): string {
     var output = list<u8>();
     var i: usize = 0;
@@ -16,7 +17,7 @@ pub fn suffix(value: string): string {
     if output.len() == 0 {
         return "value";
     }
-    return string.from(output.view());
+    return valid_text.from_bytes(output.view());
 }
 fn line(out: &List<u8>, depth: usize, value: string): void {
     indent(depth, out);
@@ -79,7 +80,7 @@ pub fn emit(target: string, call: string, static_value: ?string, id: usize, out:
         line(out, 1, "}");
         return;
     }
-    if mem.starts_with(target.bytes(), "aria-".bytes()) {
+    if slice.starts_with(target.bytes(), "aria-".bytes()) {
         line(out, 1, $"if ({v} === null || {v} === undefined) \{");
         line(out, 2, $"{ref}.removeAttribute(\"{target}\");");
         line(out, 1, "} else {");

@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 import { parse } from .compiler.parser.template.parse;
 import { normalize } from .compiler.parser.template.normalize;
 import { bind } from .compiler.sema.bind_template;
@@ -135,7 +136,7 @@ test "visible references retain encounter order and later calls upgrade flags" {
     assert(result.diagnostics.len() == 0);
 }
 
-test "unknown identifiers are diagnosed once per expression using legacy offsets" {
+test "unknown identifiers highlight their source text once per expression" {
     const names: [0]string = [];
     const result = basic("{{ missing + missing() }}", names[..0]);
     assert(result.expressions[0].references.len() == 0);
@@ -144,9 +145,14 @@ test "unknown identifiers are diagnosed once per expression using legacy offsets
     assert(result.diagnostics[0].severity == "error");
     assert(result.diagnostics[0].name == "missing");
     assert(result.diagnostics[0].origin == BindingSource.template);
-    assert(result.diagnostics[0].span.start == 0);
-    assert(result.diagnostics[0].span.end == 7);
+    assert(result.diagnostics[0].span.start == 3);
+    assert(result.diagnostics[0].span.end == 10);
     assert(result.expressions[0].source.start == 3);
+    const directive = basic("<p :title=\"missing\" @click=\"missing()\" #if=\"missing\">{{ missing }}</p>", names[..0]);
+    assert(directive.diagnostics.len() == 4);
+    for diagnostic in directive.diagnostics {
+        assert(valid_text.from_bytes("<p :title=\"missing\" @click=\"missing()\" #if=\"missing\">{{ missing }}</p>".bytes()[diagnostic.span.start..diagnostic.span.end]) == "missing");
+    }
 }
 
 test "properties quotes keywords spread and template strings follow lexical contract" {
@@ -334,7 +340,7 @@ test "deep lexical loop scopes are iterative and expire after the enclosing subt
     for byte in "{{item}}".bytes() {
         bytes.push(byte);
     }
-    const source = string.from(bytes.view());
+    const source = valid_text.from_bytes(bytes.view());
     const names: [1]string = ["items"];
     const result = basic(source, names[..1]);
     assert(result.expressions.len() == 258);

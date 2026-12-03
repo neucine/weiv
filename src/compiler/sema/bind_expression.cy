@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: expression bytes + lexical/script facts -> references and binding diagnostics.
 import { Span } from .compiler.source;
 import { ScriptFacts } from .compiler.sema.script_facts;
@@ -63,7 +64,7 @@ fn helper_warning(name: string, span: Span, script: &const ScriptFacts, diagnost
     }
 }
 
-pub fn bind(source: []const u8, expression: Span, diagnostic_span: Span, script: &const ScriptFacts, scopes: &const List<LoopScope>, diagnostics: &List<TemplateBindingDiagnostic>): ExpressionFacts {
+pub fn bind(source: []const u8, expression: Span, script: &const ScriptFacts, scopes: &const List<LoopScope>, diagnostics: &List<TemplateBindingDiagnostic>): ExpressionFacts {
     const bytes = source[expression.start..expression.end];
     var references = list<ExpressionReference>();
     var seen = list<string>();
@@ -99,7 +100,7 @@ pub fn bind(source: []const u8, expression: Span, diagnostic_span: Span, script:
             while i < bytes.len() and (identifier_start(bytes[i]) or (bytes[i] >= 48 and bytes[i] <= 57)) {
                 i = i + 1;
             }
-            const name = string.from(bytes[start..i]);
+            const name = valid_text.from_bytes(bytes[start..i]);
             const call = next_call(bytes, i);
             if not keyword(name) and not property(bytes, start) {
                 var duplicate = false;
@@ -133,8 +134,8 @@ pub fn bind(source: []const u8, expression: Span, diagnostic_span: Span, script:
                         });
                     }
                     const location: Span = {
-                        start: diagnostic_span.start + start,
-                        end: diagnostic_span.start + i
+                        start: expression.start + start,
+                        end: expression.start + i
                     };
                     if call {
                         helper_warning(name, location, script, diagnostics);

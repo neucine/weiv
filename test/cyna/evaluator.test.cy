@@ -1,4 +1,5 @@
-import std.mem;
+import .compiler.valid_text;
+import std.slice;
 import { build, EvaluatorError } from .compiler.backend.browser.emit.build_evaluator_plan;
 import { EvaluatorPlan, EvaluatorSite, EvaluatorArgument } from .compiler.backend.browser.emit.evaluator_plan;
 import { emit as emit_call } from .compiler.backend.browser.emit.js_module.emit_evaluator_call;
@@ -92,10 +93,10 @@ test "loop iterable is outside its local scope and nested shadowing emits one lo
     const output = plan("<i #for=\"item in items\">{{item}}<b #for=\"item in items\">{{item}}</b></i>{{value}}", "");
     assert(output.records.len() == 5);
     assert(output.records[0].site == EvaluatorSite.iterable);
-    assert(mem.contains(output.code.bytes(), "const item=__weiv_context[\"item\"];".bytes()));
+    assert(slice.contains(output.code.bytes(), "const item=__weiv_context[\"item\"];".bytes()));
     const record = &output.records[4];
     const bytes = output.code.bytes();
-    assert(string.from(bytes[record.generated.start..record.generated.end]) == "value");
+    assert(valid_text.from_bytes(bytes[record.generated.start..record.generated.end]) == "value");
 }
 test "component payload handlers precede projected slots and outlets include fallback" {
     const output = plan("<Card @saved=\"save\" bind:value=\"value\"><p>{{value}}</p></Card><slot>{{props.title}}</slot>", "");
@@ -109,8 +110,8 @@ test "conditional consequent and alternate keep lexical evaluator order" {
     assert(output.records.len() == 3);
     assert(output.records[0].site == EvaluatorSite.condition);
     const bytes = output.code.bytes();
-    assert(string.from(bytes[output.records[1].generated.start..output.records[1].generated.end]) == "1");
-    assert(string.from(bytes[output.records[2].generated.start..output.records[2].generated.end]) == "2");
+    assert(valid_text.from_bytes(bytes[output.records[1].generated.start..output.records[1].generated.end]) == "1");
+    assert(valid_text.from_bytes(bytes[output.records[2].generated.start..output.records[2].generated.end]) == "2");
 }
 test "every generated range maps exactly back to the original template expression" {
     const component = browser("<p bind:title=\"props.title\">{{ value + 1 }}</p>", "");
@@ -124,7 +125,7 @@ test "every generated range maps exactly back to the original template expressio
     while i<output.records.len() {
         const record = &output.records[i];
         const generated = output.code.bytes();
-        assert(string.from(source[record.template.start..record.template.end]) == string.from(generated[record.generated.start..record.generated.end]));
+        assert(valid_text.from_bytes(source[record.template.start..record.template.end]) == valid_text.from_bytes(generated[record.generated.start..record.generated.end]));
         i = i + 1;
     }
     switch component.render_tree.nodes[0].payload {
@@ -156,7 +157,7 @@ test "static templates have empty evaluator code and no records" {
 }
 test "Rust render expression predicate rejects NUL before foreign transport" {
     const bytes: [1]u8 = [0];
-    const result = expression_supported(string.from(bytes[..1])) catch (code) {
+    const result = expression_supported(valid_text.from_bytes(bytes[..1])) catch (code) {
         assert(code == ScriptBackendError.embedded_nul);
         return;
     };
@@ -164,11 +165,11 @@ test "Rust render expression predicate rejects NUL before foreign transport" {
 }
 test "flat module includes lexical evaluators text updates binding updates and events" {
     const output = compiled_module("<button @click=\"save\" bind:title=\"value\">{{value}}</button>");
-    assert(mem.contains(output.code.bytes(), "__weiv_scope.__weiv_eval = __weiv_templateExpressions;".bytes()));
-    assert(mem.contains(output.code.bytes(), "function updateRegion_text_0".bytes()));
-    assert(mem.contains(output.code.bytes(), "function updateRegion_attribute_1_title".bytes()));
-    assert(mem.contains(output.code.bytes(), "addEventListener(\"click\"".bytes()));
-    assert(mem.contains(output.code.bytes(), "dirtyRegionSet.has(1)".bytes()));
+    assert(slice.contains(output.code.bytes(), "__weiv_scope.__weiv_eval = __weiv_templateExpressions;".bytes()));
+    assert(slice.contains(output.code.bytes(), "function updateRegion_text_0".bytes()));
+    assert(slice.contains(output.code.bytes(), "function updateRegion_attribute_1_title".bytes()));
+    assert(slice.contains(output.code.bytes(), "addEventListener(\"click\"".bytes()));
+    assert(slice.contains(output.code.bytes(), "dirtyRegionSet.has(1)".bytes()));
 }
 test "projected conditional slot owns branch lifecycle" {
     const component = browser("<Card><p #if=\"value\">nested</p></Card>", "");
@@ -176,9 +177,9 @@ test "projected conditional slot owns branch lifecycle" {
     const output = emit(&component, &overrides) catch (code) {
         panic("Expected projected conditional module");
     };
-    assert(mem.contains(output.code.bytes(), "function mountProjectedSlot_".bytes()));
-    assert(mem.contains(output.code.bytes(), "function destroyConditionalBranch_".bytes()));
-    assert(mem.contains(output.code.bytes(), "function updateRegion_conditional_".bytes()));
+    assert(slice.contains(output.code.bytes(), "function mountProjectedSlot_".bytes()));
+    assert(slice.contains(output.code.bytes(), "function destroyConditionalBranch_".bytes()));
+    assert(slice.contains(output.code.bytes(), "function updateRegion_conditional_".bytes()));
 }
 
 test "projected default slot emits parent scope mount and child slot map" {
@@ -187,9 +188,9 @@ test "projected default slot emits parent scope mount and child slot map" {
     const output = emit(&component, &overrides) catch (code) {
         panic("Expected projected slot module");
     };
-    assert(mem.contains(output.code.bytes(), "function mountProjectedSlot_".bytes()));
-    assert(mem.contains(output.code.bytes(), "default: { mountIntoBoundary".bytes()));
-    assert(mem.contains(output.code.bytes(), ".setSlots(".bytes()));
+    assert(slice.contains(output.code.bytes(), "function mountProjectedSlot_".bytes()));
+    assert(slice.contains(output.code.bytes(), "default: { mountIntoBoundary".bytes()));
+    assert(slice.contains(output.code.bytes(), ".setSlots(".bytes()));
 }
 
 test "component update helpers follow interleaved render preorder" {
@@ -210,7 +211,7 @@ test "named projected slot retains its slot key" {
     const output = emit(&component, &overrides) catch (code) {
         panic("Expected named projected slot module");
     };
-    assert(mem.contains(output.code.bytes(), "\"header\": { mountIntoBoundary".bytes()));
+    assert(slice.contains(output.code.bytes(), "\"header\": { mountIntoBoundary".bytes()));
 }
 
 test "slot outlet emits fallback and supplied slot switching" {
@@ -219,12 +220,12 @@ test "slot outlet emits fallback and supplied slot switching" {
     const output = emit(&component, &overrides) catch (code) {
         panic("Expected slot outlet module");
     };
-    assert(mem.contains(output.code.bytes(), "function createSlotFallbackFragment_".bytes()));
-    assert(mem.contains(output.code.bytes(), "function updateRegion_slot_".bytes()));
-    assert(mem.contains(output.code.bytes(), "instance.slots?.default".bytes()));
-    assert(mem.contains(output.code.bytes(), "const __next_slot_".bytes()));
-    assert(mem.contains(output.code.bytes(), "const __current_slot_".bytes()));
-    assert(mem.contains(output.code.bytes(), "mountIntoBoundary".bytes()));
+    assert(slice.contains(output.code.bytes(), "function createSlotFallbackFragment_".bytes()));
+    assert(slice.contains(output.code.bytes(), "function updateRegion_slot_".bytes()));
+    assert(slice.contains(output.code.bytes(), "instance.slots?.default".bytes()));
+    assert(slice.contains(output.code.bytes(), "const __next_slot_".bytes()));
+    assert(slice.contains(output.code.bytes(), "const __current_slot_".bytes()));
+    assert(slice.contains(output.code.bytes(), "mountIntoBoundary".bytes()));
 }
 
 test "child component emits boundary mount props callbacks update and destroy" {
@@ -233,12 +234,12 @@ test "child component emits boundary mount props callbacks update and destroy" {
     const output = emit(&component, &overrides) catch (code) {
         panic("Expected child component module");
     };
-    assert(mem.contains(output.code.bytes(), "component:start".bytes()));
-    assert(mem.contains(output.code.bytes(), "Card.mountIntoBoundary".bytes()));
-    assert(mem.contains(output.code.bytes(), "function updateRegion_child_".bytes()));
-    assert(mem.contains(output.code.bytes(), ".setProps(".bytes()));
-    assert(mem.contains(output.code.bytes(), ".setEventHandlers(".bytes()));
-    assert(mem.contains(output.code.bytes(), ".destroy();".bytes()));
+    assert(slice.contains(output.code.bytes(), "component:start".bytes()));
+    assert(slice.contains(output.code.bytes(), "Card.mountIntoBoundary".bytes()));
+    assert(slice.contains(output.code.bytes(), "function updateRegion_child_".bytes()));
+    assert(slice.contains(output.code.bytes(), ".setProps(".bytes()));
+    assert(slice.contains(output.code.bytes(), ".setEventHandlers(".bytes()));
+    assert(slice.contains(output.code.bytes(), ".destroy();".bytes()));
 }
 
 test "keyed loop body emits item scope boundaries and region update" {
@@ -247,10 +248,10 @@ test "keyed loop body emits item scope boundaries and region update" {
     const output = emit(&component, &overrides) catch (code) {
         panic("Expected loop module");
     };
-    assert(mem.contains(output.code.bytes(), "function createForEntry_".bytes()));
-    assert(mem.contains(output.code.bytes(), "function updateForLoop_".bytes()));
-    assert(mem.contains(output.code.bytes(), "moveBoundaryBefore(record.start, record.end".bytes()));
-    assert(mem.contains(output.code.bytes(), "const entryRefs = []".bytes()));
+    assert(slice.contains(output.code.bytes(), "function createForEntry_".bytes()));
+    assert(slice.contains(output.code.bytes(), "function updateForLoop_".bytes()));
+    assert(slice.contains(output.code.bytes(), "moveBoundaryBefore(record.start, record.end".bytes()));
+    assert(slice.contains(output.code.bytes(), "const entryRefs = []".bytes()));
 }
 
 test "conditional fixed branches emit boundary and dirty region lifecycle" {
@@ -259,10 +260,10 @@ test "conditional fixed branches emit boundary and dirty region lifecycle" {
     const output = emit(&component, &overrides) catch (code) {
         panic("Expected conditional module");
     };
-    assert(mem.contains(output.code.bytes(), "function createConditionalFragment_".bytes()));
-    assert(mem.contains(output.code.bytes(), "function updateRegion_conditional_".bytes()));
-    assert(mem.contains(output.code.bytes(), "replaceBetween(refs[".bytes()));
-    assert(mem.contains(output.code.bytes(), "dirtySet.has(\"props\")".bytes()));
+    assert(slice.contains(output.code.bytes(), "function createConditionalFragment_".bytes()));
+    assert(slice.contains(output.code.bytes(), "function updateRegion_conditional_".bytes()));
+    assert(slice.contains(output.code.bytes(), "replaceBetween(refs[".bytes()));
+    assert(slice.contains(output.code.bytes(), "dirtySet.has(\"props\")".bytes()));
 }
 
 test "conditional branch interpolation and bindings update under parent region" {
@@ -271,9 +272,9 @@ test "conditional branch interpolation and bindings update under parent region" 
     const output = emit(&component, &overrides) catch (code) {
         panic("Expected dynamic conditional module");
     };
-    assert(mem.contains(output.code.bytes(), "function updateRegion_conditional_".bytes()));
-    assert(mem.contains(output.code.bytes(), "__next_text_".bytes()));
-    assert(mem.contains(output.code.bytes(), "__value_".bytes()));
+    assert(slice.contains(output.code.bytes(), "function updateRegion_conditional_".bytes()));
+    assert(slice.contains(output.code.bytes(), "__next_text_".bytes()));
+    assert(slice.contains(output.code.bytes(), "__value_".bytes()));
     assert(component.region_graph.regions.len() == 1);
 }
 
@@ -284,7 +285,7 @@ test "conditional event writes need selected local state" {
         assert(code == JavaScriptError.unsupported_template);
         return;
     };
-    assert(mem.contains(result.code.bytes(), "updateRegion_conditional_".bytes()));
+    assert(slice.contains(result.code.bytes(), "updateRegion_conditional_".bytes()));
 }
 test "flat module preserves render mutation error rather than backend failure" {
     const component = browser("{{value++}}", "");
@@ -297,11 +298,11 @@ test "flat module preserves render mutation error rather than backend failure" {
 }
 test "bound class boolean value style aria and general attributes select separate operations" {
     const output = compiled_module("<input class=\"base\" bind:class=\"props.title\" bind:checked=\"value\" bind:value=\"value\" bind:style=\"props.title\" bind:aria-label=\"false\" bind:data-x=\"value\"/>");
-    assert(mem.contains(output.code.bytes(), "filter(Boolean).join(\" \")".bytes()));
-    assert(mem.contains(output.code.bytes(), "Boolean(__value_0_checked)".bytes()));
-    assert(mem.contains(output.code.bytes(), "__next_string_0_value".bytes()));
-    assert(mem.contains(output.code.bytes(), "style.cssText = __value_0_style".bytes()));
-    assert(mem.contains(output.code.bytes(), "String(__value_0_aria_label)".bytes()));
+    assert(slice.contains(output.code.bytes(), "filter(Boolean).join(\" \")".bytes()));
+    assert(slice.contains(output.code.bytes(), "Boolean(__value_0_checked)".bytes()));
+    assert(slice.contains(output.code.bytes(), "__next_string_0_value".bytes()));
+    assert(slice.contains(output.code.bytes(), "style.cssText = __value_0_style".bytes()));
+    assert(slice.contains(output.code.bytes(), "String(__value_0_aria_label)".bytes()));
 }
 
 test "explicit empty cell selection rejects template writes to untracked script locals" {
@@ -334,8 +335,8 @@ test "explicit local cell selection lowers template writes and subscribes to dir
     const output = emit_with_selection(&component, &overrides, &selection) catch (code) {
         panic("Expected selected cell module");
     };
-    assert(mem.contains(output.code.bytes(), "__weiv_scope.value = value.value;".bytes()));
-    assert(mem.contains(output.code.bytes(), "__weiv_cellScope.watch(value, \"value\");".bytes()));
+    assert(slice.contains(output.code.bytes(), "__weiv_scope.value = value.value;".bytes()));
+    assert(slice.contains(output.code.bytes(), "__weiv_cellScope.watch(value, \"value\");".bytes()));
 }
 
 test "managed publisher selection emits module import and watcher" {
@@ -355,8 +356,8 @@ test "managed publisher selection emits module import and watcher" {
     const output = emit_with_selection(&component, &overrides, &selection) catch (code) {
         panic("Expected publisher module");
     };
-    assert(mem.contains(output.code.bytes(), "import { moduleState as __weiv_publisher_0 } from \"./state.mjs\";".bytes()));
-    assert(mem.contains(output.code.bytes(), "__weiv_cellScope.watch(__weiv_publisher_0.getCell(\"counter\"), \"value\");".bytes()));
+    assert(slice.contains(output.code.bytes(), "import { moduleState as __weiv_publisher_0 } from \"./state.mjs\";".bytes()));
+    assert(slice.contains(output.code.bytes(), "__weiv_cellScope.watch(__weiv_publisher_0.getCell(\"counter\"), \"value\");".bytes()));
 }
 
 test "selected observable import watches its requested binding" {
@@ -377,8 +378,8 @@ test "selected observable import watches its requested binding" {
     const output = emit_with_selection(&component, &overrides, &selection) catch (code) {
         panic("Expected observable import module");
     };
-    assert(mem.contains(output.code.bytes(), "if (__weiv_isObservable(__weiv_import_state))".bytes()));
-    assert(mem.contains(output.code.bytes(), "__weiv_cellScope.watch(__weiv_importedCell, \"state\");".bytes()));
+    assert(slice.contains(output.code.bytes(), "if (__weiv_isObservable(__weiv_import_state))".bytes()));
+    assert(slice.contains(output.code.bytes(), "__weiv_cellScope.watch(__weiv_importedCell, \"state\");".bytes()));
 }
 
 test "region dependencies automatically subscribe observable imports" {
@@ -395,8 +396,8 @@ test "region dependencies select local cells for template event assignments" {
     const output = emit_with_local_state(&component, &overrides) catch (code) {
         panic("Expected inferred local cell module");
     };
-    assert(mem.contains(output.code.bytes(), "__weiv_scope.value = value.value;".bytes()));
-    assert(mem.contains(output.code.bytes(), "__weiv_cellScope.watch(value, \"value\");".bytes()));
+    assert(slice.contains(output.code.bytes(), "__weiv_scope.value = value.value;".bytes()));
+    assert(slice.contains(output.code.bytes(), "__weiv_cellScope.watch(value, \"value\");".bytes()));
 }
 
 test "evaluator planning uses explicit scope tasks for deeply nested loops" {
@@ -418,7 +419,7 @@ test "evaluator planning uses explicit scope tasks for deeply nested loops" {
         }
         i = i + 1;
     }
-    const output = plan(string.from(text.view()), "");
+    const output = plan(valid_text.from_bytes(text.view()), "");
     assert(output.records.len() == 257);
     assert(output.records[256].site == EvaluatorSite.interpolation);
 }

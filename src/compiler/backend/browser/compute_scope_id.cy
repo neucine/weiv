@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: exact source-path bytes -> Zig-compatible Wyhash scope ID.
 // Matches Zig std.hash.Wyhash (one-shot), including the 48-byte block boundary.
 struct Product {
@@ -83,5 +84,5 @@ pub fn compute(source_path: string): string {
         bytes.push(digits[digit]);
         i = i + 1;
     }
-    return string.from(bytes.view());
+    return valid_text.from_bytes(bytes.view());
 }

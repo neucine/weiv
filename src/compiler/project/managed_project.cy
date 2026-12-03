@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: bundler input manifest -> project artifacts and source/output map.
 import { ComponentGraph } from .compiler.project.component_graph;
 import { collect } from .compiler.project.collect_component_graph;
@@ -8,7 +9,7 @@ import .compiler.sema.script_json as validation;
 import { Value } from std.json;
 import std.json;
 import std.fs;
-import std.mem;
+import std.slice;
 
 pub enum ManagedProjectError {
     invalid_manifest;
@@ -82,7 +83,7 @@ pub fn emit(input: string, output: string, runtime: string): void ! ManagedProje
     append(&manifest, "{\"modules\":[");
     var count: usize = 0;
     for artifact in &project.modules {
-        if not mem.ends_with(artifact.source_path.bytes(), "#publisher".bytes()) {
+        if not slice.ends_with(artifact.source_path.bytes(), "#publisher".bytes()) {
             if count > 0 {
                 append(&manifest, ",");
             }
@@ -91,7 +92,7 @@ pub fn emit(input: string, output: string, runtime: string): void ! ManagedProje
             append(&manifest, ",\"output\":");
             emit_string(artifact.module_path, &manifest);
             append(&manifest, ",\"component\":");
-            if mem.ends_with(artifact.source_path.bytes(), ".weiv".bytes()) {
+            if slice.ends_with(artifact.source_path.bytes(), ".weiv".bytes()) {
                 append(&manifest, "true");
             } else {
                 append(&manifest, "false");
@@ -101,7 +102,7 @@ pub fn emit(input: string, output: string, runtime: string): void ! ManagedProje
         }
     }
     append(&manifest, "]}");
-    fs.write_file($"{output}/manifest.json", string.from(manifest.view())) catch (code) {
+    fs.write_file($"{output}/manifest.json", valid_text.from_bytes(manifest.view())) catch (code) {
         throw ManagedProjectError.write_failure;
     };
     return;

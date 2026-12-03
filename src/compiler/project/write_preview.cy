@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: browser project output -> directly runnable preview directory.
 import { ComponentGraph } from .compiler.project.component_graph;
 import { ProjectBuild } from .compiler.project.project_build;
@@ -34,7 +35,7 @@ pub fn write_preview(graph: &const ComponentGraph, project: &const ProjectBuild,
         i = i + 1;
     }
     append(&bundle, "};\n\nexport const root = Root;\nexport const cssPath = \"./styles.css\";\n\nexport function mount(target, props = {}) {\n  return Root.mount(target, props);\n}\n");
-    fs.write_file($"{output}/bundle.mjs", string.from(bundle.view())) catch (code) {
+    fs.write_file($"{output}/bundle.mjs", valid_text.from_bytes(bundle.view())) catch (code) {
         throw WriteError.filesystem;
     };
 
@@ -51,8 +52,8 @@ pub fn write_preview(graph: &const ComponentGraph, project: &const ProjectBuild,
     var title = filename;
     const bytes = filename.bytes();
     if bytes.len() >= 5 {
-        if string.from(bytes[bytes.len() - 5..]) == ".weiv" {
-            title = string.from(bytes[..bytes.len() - 5]);
+        if valid_text.from_bytes(bytes[bytes.len() - 5..]) == ".weiv" {
+            title = valid_text.from_bytes(bytes[..bytes.len() - 5]);
         }
     }
     const html = $"<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n    <title>{title}</title>\n    <link rel=\"stylesheet\" href=\"/styles.css\" />\n  </head>\n  <body>\n    <div id=\"app\"></div>\n    <script type=\"module\" src=\"/main.mjs\"></script>\n  </body>\n</html>\n";

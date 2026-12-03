@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: semantic script and binding facts -> reference text inspection.
 import { ScriptFacts } from .compiler.sema.script_facts;
 import { TemplateBindings } from .compiler.sema.template_bindings;
@@ -87,5 +88,5 @@ pub fn format(source_path: string, script: &const ScriptFacts, bindings: &const 
         append(&out, $"    - {diagnostic.severity} {diagnostic.kind}: {diagnostic.name}: {diagnostic.message} - [{diagnostic.span.start}..{diagnostic.span.end}]\n");
         i = i + 1;
     }
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }

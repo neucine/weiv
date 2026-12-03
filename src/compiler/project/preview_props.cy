@@ -1,10 +1,11 @@
+import .compiler.valid_text;
 // Operation: entry component's Props interface -> preview-safe JavaScript defaults.
 import { ComponentGraph } from .compiler.project.component_graph;
 import { parse as parse_sfc } from .compiler.parser.sfc.parse;
 import { analyze_raw } from .ffi.script_backend;
 import { decode } from .compiler.sema.decode_script_facts;
 import { append } from .compiler.backend.browser.emit.js_module.write_javascript;
-import std.mem;
+import std.slice;
 
 fn whitespace(byte: u8): bool {
     return byte == 32 or byte == 9 or byte == 10 or byte == 13;
@@ -23,19 +24,19 @@ fn trim(value: []const u8): []const u8 {
 }
 
 fn default_for(value: []const u8): ?string {
-    if mem.contains(value, "[]".bytes()) or mem.contains(value, "Array<".bytes()) {
+    if slice.contains(value, "[]".bytes()) or slice.contains(value, "Array<".bytes()) {
         return "[]";
     }
-    if mem.contains(value, "string".bytes()) {
+    if slice.contains(value, "string".bytes()) {
         return "\"Preview\"";
     }
-    if mem.contains(value, "number".bytes()) or mem.contains(value, "bigint".bytes()) {
+    if slice.contains(value, "number".bytes()) or slice.contains(value, "bigint".bytes()) {
         return "0";
     }
-    if mem.contains(value, "boolean".bytes()) {
+    if slice.contains(value, "boolean".bytes()) {
         return "false";
     }
-    if mem.starts_with(value, "{".bytes()) {
+    if slice.starts_with(value, "{".bytes()) {
         return "{}";
     }
     return none;
@@ -43,7 +44,7 @@ fn default_for(value: []const u8): ?string {
 
 fn interface_body(script: []const u8, type_name: string): ?string {
     const needle = $"interface {type_name}";
-    const location = mem.index_of(script, needle.bytes());
+    const location = slice.index_of(script, needle.bytes());
     var cursor: usize = 0;
     if location is index {
         cursor = index;
@@ -65,7 +66,7 @@ fn interface_body(script: []const u8, type_name: string): ?string {
         } else if script[cursor] == 125 {
             depth = depth - 1;
             if depth == 0 {
-                return string.from(script[start..cursor]);
+                return valid_text.from_bytes(script[start..cursor]);
             }
         }
         cursor = cursor + 1;
@@ -82,8 +83,8 @@ fn defaults(body: []const u8): string {
     while cursor <= body.len() {
         if cursor == body.len() or body[cursor] == 59 or body[cursor] == 10 {
             const part = trim(body[start..cursor]);
-            if part.len() > 0 and not mem.contains(part, "(".bytes()) {
-                const colon = mem.index_of(part, ":".bytes());
+            if part.len() > 0 and not slice.contains(part, "(".bytes()) {
+                const colon = slice.index_of(part, ":".bytes());
                 if colon is index {
                     var name = trim(part[..index]);
                     const type_name = trim(part[index + 1..]);
@@ -95,7 +96,7 @@ fn defaults(body: []const u8): string {
                             if count > 0 {
                                 append(&out, ", ");
                             }
-                            append(&out, string.from(name));
+                            append(&out, valid_text.from_bytes(name));
                             append(&out, ": ");
                             append(&out, value);
                             count = count + 1;
@@ -111,7 +112,7 @@ fn defaults(body: []const u8): string {
         return "{}";
     }
     append(&out, " }");
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }
 
 pub fn infer(graph: &const ComponentGraph): string {
@@ -122,7 +123,7 @@ pub fn infer(graph: &const ComponentGraph): string {
         };
         const span = sfc.script.content_span;
         const script = source.bytes()[span.start..span.end];
-        const raw = analyze_raw(string.from(script), graph.entry_path) catch (code) {
+        const raw = analyze_raw(valid_text.from_bytes(script), graph.entry_path) catch (code) {
             return "{}";
         };
         const decoded = decode(raw) catch (code) {

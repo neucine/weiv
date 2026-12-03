@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: parsed SFC and raw template AST -> reference text inspection.
 import { SfcDocument } from .compiler.parser.sfc.ast;
 import { TemplateDocument, TemplateDirective } from .compiler.parser.template.ast;
@@ -5,7 +6,7 @@ import { Span } from .compiler.source;
 import { append } from .compiler.backend.browser.emit.js_module.write_javascript;
 
 fn text(source: []const u8, span: Span): string {
-    return string.from(source[span.start..span.end]);
+    return valid_text.from_bytes(source[span.start..span.end]);
 }
 
 fn indent(out: &List<u8>, depth: usize): void {
@@ -134,5 +135,5 @@ pub fn format(source: string, document: &const TemplateDocument, sfc: &const Sfc
     const root_count = children_count(document, 0, document.nodes.len());
     append(&out, $"template-ast roots={root_count}\n");
     nodes(bytes[sfc.template.content_span.start..sfc.template.content_span.end], document, 0, root_count, 1, &out);
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }

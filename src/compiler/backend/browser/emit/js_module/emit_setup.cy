@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: script facts/source/evaluators and selected state -> setup code.
 import { ComponentUnit } from .compiler.component_unit;
 import { lower_cells_raw } from .ffi.script_backend;
@@ -6,7 +7,7 @@ import { JavaScriptError } from .compiler.backend.browser.emit.javascript_errors
 import { append } from .compiler.backend.browser.emit.js_module.write_javascript;
 import { should_preserve } from .compiler.backend.browser.emit.js_module.emit_module_imports;
 import .compiler.backend.browser.emit.js_module.module_fragments as fragments;
-import std.mem;
+import std.slice;
 import { CellSelection } from .compiler.backend.browser.emit.cell_selection;
 import { select, is_selected } from .compiler.backend.browser.emit.js_module.select_cells;
 import { emit_string } from .compiler.backend.browser.emit.js_module.write_javascript;
@@ -15,7 +16,7 @@ pub fn emit(unit: &const ComponentUnit, evaluators: string, selection: &const Ce
     var out = list<u8>();
     append(&out, fragments.setup_header());
     const bytes = unit.source.bytes();
-    const script = string.from(bytes[unit.sfc_document.script.content_span.start..unit.sfc_document.script.content_span.end]);
+    const script = valid_text.from_bytes(bytes[unit.sfc_document.script.content_span.start..unit.sfc_document.script.content_span.end]);
     const names = try select(unit, selection);
     const payload = lower_cells_raw(script, unit.source_path, names, evaluators) catch (code) {
         throw JavaScriptError.backend_failure;
@@ -30,7 +31,7 @@ pub fn emit(unit: &const ComponentUnit, evaluators: string, selection: &const Ce
     var i: usize = 0;
     while i < unit.script.facts.imports.len() {
         const record = &unit.script.facts.imports[i];
-        if record.local_name.bytes().len() > 0 and not mem.ends_with(record.source.bytes(), ".weiv".bytes()) and should_preserve(record, &unit.script.facts) {
+        if record.local_name.bytes().len() > 0 and not slice.ends_with(record.source.bytes(), ".weiv".bytes()) and should_preserve(record, &unit.script.facts) {
             const name = record.local_name;
             append(&out, $"    __weiv_scope.{name} = __weiv_import_{name};\n");
         }
@@ -78,7 +79,7 @@ pub fn emit(unit: &const ComponentUnit, evaluators: string, selection: &const Ce
     var import_index: usize = 0;
     while import_index < unit.script.facts.imports.len() {
         const record = &unit.script.facts.imports[import_index];
-        if record.local_name.bytes().len() > 0 and not mem.ends_with(record.source.bytes(), ".weiv".bytes()) and should_preserve(record, &unit.script.facts) {
+        if record.local_name.bytes().len() > 0 and not slice.ends_with(record.source.bytes(), ".weiv".bytes()) and should_preserve(record, &unit.script.facts) {
             var publisher_backed = false;
             var watched = false;
             subscription_index = 0;
@@ -111,5 +112,5 @@ pub fn emit(unit: &const ComponentUnit, evaluators: string, selection: &const Ce
         import_index = import_index + 1;
     }
     append(&out, "    return () => __weiv_cellScope.dispose();\n  }\n  return { scope: __weiv_scope, refresh: __weiv_refresh, setProps: __weiv_setProps, setEventHandlers: __weiv_setEventHandlers, subscribeImportedObservables: __weiv_subscribeImportedObservables };\n}\n");
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }

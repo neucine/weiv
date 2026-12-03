@@ -1,9 +1,10 @@
+import .compiler.valid_text;
 // Operation: owned browser project artifacts -> directory tree and files.
 import { ProjectBuild, ProjectModule } from .compiler.project.project_build;
 import { ProjectDiagnostic } from .compiler.project.diagnostics;
 import { normalize, PathError } from .compiler.project.resolve_component_path;
 import std.fs;
-import std.mem;
+import std.slice;
 import { append } from .compiler.backend.browser.emit.js_module.write_javascript;
 import { emit_string } from .compiler.backend.browser.emit.js_module.write_javascript;
 import { analyze_module_state_raw } from .ffi.script_backend;
@@ -48,7 +49,7 @@ fn relative_runtime_path(module_path: string, name: string): string {
     }
     append(&prefix, "__weiv_runtime/");
     append(&prefix, name);
-    return string.from(prefix.view());
+    return valid_text.from_bytes(prefix.view());
 }
 
 fn rewrite_virtual_imports(code: string, module_path: string): string ! WriteError {
@@ -78,7 +79,7 @@ fn rewrite_virtual_imports(code: string, module_path: string): string ! WriteErr
         if reference.span.start < cursor or reference.span.end > bytes.len() {
             throw WriteError.import_analysis;
         }
-        append(&out, string.from(bytes[cursor..reference.span.start]));
+        append(&out, valid_text.from_bytes(bytes[cursor..reference.span.start]));
         var target: ?string = none;
         if reference.source == "weiv:cells" {
             target = relative_runtime_path(module_path, "cell.js");
@@ -90,13 +91,13 @@ fn rewrite_virtual_imports(code: string, module_path: string): string ! WriteErr
         if target is path {
             emit_string(path, &out);
         } else {
-            append(&out, string.from(bytes[reference.span.start..reference.span.end]));
+            append(&out, valid_text.from_bytes(bytes[reference.span.start..reference.span.end]));
         }
         cursor = reference.span.end;
         i = i + 1;
     }
-    append(&out, string.from(bytes[cursor..]));
-    return string.from(out.view());
+    append(&out, valid_text.from_bytes(bytes[cursor..]));
+    return valid_text.from_bytes(out.view());
 }
 
 pub fn write_with_runtime(build: &const ProjectBuild, output_dir: string, runtime_dir: string): void ! WriteError {
@@ -115,19 +116,19 @@ pub fn write_with_runtime(build: &const ProjectBuild, output_dir: string, runtim
         runtime_sources.push(source);
     }
     var rewritten = ProjectBuild {
-        entry_module: string.from(build.entry_module.bytes()),
+        entry_module: valid_text.from_bytes(build.entry_module.bytes()),
         modules: list<ProjectModule>(),
-        stylesheet: string.from(build.stylesheet.bytes()),
+        stylesheet: valid_text.from_bytes(build.stylesheet.bytes()),
         diagnostics: list<ProjectDiagnostic>()
     };
     var i: usize = 0;
     while i < build.modules.len() {
         const artifact = &build.modules[i];
         rewritten.modules.push(ProjectModule {
-            source_path: string.from(artifact.source_path.bytes()),
-            module_path: string.from(artifact.module_path.bytes()),
+            source_path: valid_text.from_bytes(artifact.source_path.bytes()),
+            module_path: valid_text.from_bytes(artifact.module_path.bytes()),
             code: try rewrite_virtual_imports(artifact.code, artifact.module_path),
-            css: string.from(artifact.css.bytes())
+            css: valid_text.from_bytes(artifact.css.bytes())
         });
         i = i + 1;
     }
@@ -156,10 +157,15 @@ fn ensure_directory(path: string): void ! WriteError {
     }
     while i <= bytes.len() {
         if i == bytes.len() or bytes[i] == 47 {
-            const current = string.from(bytes[..i]);
-            // An existing directory also makes create_dir fail on Windows.
-            // The following file write reports a real creation failure.
-            fs.create_dir(current) catch (code) {};
+            const current = valid_text.from_bytes(bytes[..i]);
+            const exists = fs.exists(current) catch (code) {
+                throw WriteError.filesystem;
+            };
+            if not exists {
+                fs.mkdir(current) catch (code) {
+                    throw WriteError.filesystem;
+                };
+            }
         }
         i = i + 1;
     }
@@ -177,7 +183,7 @@ pub fn write(build: &const ProjectBuild, output_dir: string): void ! WriteError 
         const path = normalize($"{root}/{artifact.module_path}") catch (code) {
             throw WriteError.invalid_path;
         };
-        if not mem.starts_with(path.bytes(), $"{root}/".bytes()) {
+        if not slice.starts_with(path.bytes(), $"{root}/".bytes()) {
             throw WriteError.invalid_path;
         }
         i = i + 1;
@@ -198,7 +204,7 @@ pub fn write(build: &const ProjectBuild, output_dir: string): void ! WriteError 
             }
             j = j + 1;
         }
-        try ensure_directory(string.from(bytes[..last]));
+        try ensure_directory(valid_text.from_bytes(bytes[..last]));
         fs.write_file(path, artifact.code) catch (code) {
             throw WriteError.filesystem;
         };

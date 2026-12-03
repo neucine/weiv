@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: immutable render forest/source/facts -> detached evaluator code and typed sites.
 import { Span } from .compiler.source;
 import { ScriptFacts } from .compiler.sema.script_facts;
@@ -28,7 +29,7 @@ fn push_children(work: &List<EvaluatorTask>, children: &const List<usize>): void
 fn add(source: []const u8, expression: Span, node: usize, site: EvaluatorSite, effect: usize, argument: EvaluatorArgument,
     locals: &const List<string>, names: &const List<string>, output: &List<u8>, records: &List<EvaluatorRecord>
 ): void ! EvaluatorError {
-    const text = string.from(source[expression.start..expression.end]);
+    const text = valid_text.from_bytes(source[expression.start..expression.end]);
     var arg: ?string = none;
     switch argument {
         EvaluatorArgument.render => {
@@ -141,7 +142,7 @@ pub fn build(source: []const u8, tree: &const RenderDocument, script: &const Scr
                     }
                     .for_loop(value) => {
                         try add(source, value.iterable_expr, id, EvaluatorSite.iterable, 0, EvaluatorArgument.render, &locals, &names, &output, &records);
-                        locals.push(string.from(source[value.item_name.start..value.item_name.end]));
+                        locals.push(valid_text.from_bytes(source[value.item_name.start..value.item_name.end]));
                         work.push(.leave_loop);
                         push_children(&work, &value.body);
                     }
@@ -153,7 +154,7 @@ pub fn build(source: []const u8, tree: &const RenderDocument, script: &const Scr
         }
     }
     return {
-        code: string.from(output.view()),
+        code: valid_text.from_bytes(output.view()),
         records: records
     };
 }

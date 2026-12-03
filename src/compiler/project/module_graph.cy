@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: canonical module identity -> Zig-compatible managed output paths and import mapping.
 import { ComponentGraph } from .compiler.project.component_graph;
 import { normalize } from .compiler.project.resolve_component_path;
@@ -12,7 +13,7 @@ import { Value } from std.json;
 import { ScriptDecodeError } from .compiler.sema.script_json;
 import .compiler.sema.script_json as validation;
 import std.fs;
-import std.mem;
+import std.slice;
 
 pub struct ModuleEntry {
     pub source_path: string;
@@ -64,7 +65,7 @@ fn hex(value: u64): string {
     if not started {
         out.push(48);
     }
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }
 
 pub fn runtime_path(module_path: string, specifier: string): string {
@@ -112,10 +113,10 @@ pub fn resolve_local(importer: string, specifier: string): string ! ModuleMapErr
 }
 
 pub fn is_script_module(path: string): bool {
-    return mem.ends_with(path.bytes(), ".ts".bytes()) or
-    mem.ends_with(path.bytes(), ".mts".bytes()) or
-    mem.ends_with(path.bytes(), ".js".bytes()) or
-    mem.ends_with(path.bytes(), ".mjs".bytes());
+    return slice.ends_with(path.bytes(), ".ts".bytes()) or
+    slice.ends_with(path.bytes(), ".mts".bytes()) or
+    slice.ends_with(path.bytes(), ".js".bytes()) or
+    slice.ends_with(path.bytes(), ".mjs".bytes());
 }
 
 fn entry_index(entries: &const List<ModuleEntry>, source_path: string): ?usize {
@@ -145,7 +146,7 @@ pub fn register(entries: &List<ModuleEntry>, source_path: string): usize ! Modul
     }
     const publisher = $"__weiv_modules/{stem}.publisher.mjs";
     entries.push(ModuleEntry {
-        source_path: string.from(source_path.bytes()),
+        source_path: valid_text.from_bytes(source_path.bytes()),
         output: output,
         publisher: publisher,
         component: false
@@ -157,7 +158,7 @@ pub fn component_output(graph: &const ComponentGraph, path: string): string ! Mo
     const node = graph.find_node(path);
     if node is index {
         const module_path = graph.nodes[index].module_path;
-        return string.from(module_path.bytes());
+        return valid_text.from_bytes(module_path.bytes());
     }
     throw ModuleMapError.component_missing;
 }
@@ -167,20 +168,20 @@ pub fn mapped(entries: &List<ModuleEntry>, graph: &const ComponentGraph, importe
     if specifier == "weiv:cells" or specifier == "weiv:observable" or specifier == "weiv:router" or specifier == "@weiv/runtime" {
         return runtime_path(importer_output, specifier);
     }
-    if mem.starts_with(bytes, "/".bytes()) {
+    if slice.starts_with(bytes, "/".bytes()) {
         if not original {
             return specifier;
         }
         throw ModuleMapError.absolute_import;
     }
-    if not mem.starts_with(bytes, ".".bytes()) {
+    if not slice.starts_with(bytes, ".".bytes()) {
         return $"/__weiv_packages/{specifier}";
     }
     if not original {
         return specifier;
     }
     const path = try resolve_local(importer_path, specifier);
-    if mem.ends_with(path.bytes(), ".weiv".bytes()) {
+    if slice.ends_with(path.bytes(), ".weiv".bytes()) {
         const output = try component_output(graph, path);
         return relative_output(importer_output, output);
     }
@@ -217,14 +218,14 @@ pub fn rewrite(code: string, entries: &List<ModuleEntry>, graph: &const Componen
         if reference.span.start < cursor or reference.span.end > bytes.len() {
             throw ModuleMapError.module_analysis;
         }
-        append(&out, string.from(bytes[cursor..reference.span.start]));
+        append(&out, valid_text.from_bytes(bytes[cursor..reference.span.start]));
         const target = try mapped(entries, graph, importer_output, importer_path, reference.source, original);
         emit_string(target, &out);
         cursor = reference.span.end;
         i = i + 1;
     }
-    append(&out, string.from(bytes[cursor..]));
-    return string.from(out.view());
+    append(&out, valid_text.from_bytes(bytes[cursor..]));
+    return valid_text.from_bytes(out.view());
 }
 
 // Computed import targets cannot be resolved inside the managed module graph.

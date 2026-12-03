@@ -1,4 +1,5 @@
-import std.mem;
+import .compiler.valid_text;
+import std.slice;
 import { cwd } from std.process;
 import { normalize, absolute, component, module_path } from .compiler.project.resolve_component_path;
 import { collect } from .compiler.project.collect_component_graph;
@@ -64,7 +65,7 @@ test "component graph discovers imported slot component from repository fixture"
     assert(project.entry_module == "CardUsage.mjs");
     const entry_module = &project.modules[0];
     const code = entry_module.code.bytes();
-    assert(mem.contains(code, "./Card.mjs".bytes()));
+    assert(slice.contains(code, "./Card.mjs".bytes()));
 }
 
 test "project build includes relative JavaScript dependency" {
@@ -84,13 +85,13 @@ test "project build includes relative JavaScript dependency" {
     const dependency = &project.modules[1];
     const nested = &project.modules[2];
     const marker = &project.modules[3];
-    assert(mem.starts_with(dependency.module_path.bytes(), "__weiv_modules/".bytes()));
-    assert(mem.contains(dependency.code.bytes(), relative_output(dependency.module_path, nested.module_path).bytes()));
-    assert(mem.contains(dependency.code.bytes(), relative_output(dependency.module_path, marker.module_path).bytes()));
-    assert(mem.contains(nested.code.bytes(), relative_output(nested.module_path, dependency.module_path).bytes()));
-    assert(mem.contains(nested.code.bytes(), "loaded".bytes()));
-    assert(mem.starts_with(marker.module_path.bytes(), "__weiv_modules/".bytes()));
-    assert(not mem.contains(marker.code.bytes(), ": string".bytes()));
+    assert(slice.starts_with(dependency.module_path.bytes(), "__weiv_modules/".bytes()));
+    assert(slice.contains(dependency.code.bytes(), relative_output(dependency.module_path, nested.module_path).bytes()));
+    assert(slice.contains(dependency.code.bytes(), relative_output(dependency.module_path, marker.module_path).bytes()));
+    assert(slice.contains(nested.code.bytes(), relative_output(nested.module_path, dependency.module_path).bytes()));
+    assert(slice.contains(nested.code.bytes(), "loaded".bytes()));
+    assert(slice.starts_with(marker.module_path.bytes(), "__weiv_modules/".bytes()));
+    assert(not slice.contains(marker.code.bytes(), ": string".bytes()));
 }
 
 test "project build emits local cell and imported observable fixture" {
@@ -107,16 +108,16 @@ test "project build emits local cell and imported observable fixture" {
     };
     assert(project.modules.len() == 3);
     const component = &project.modules[0];
-    assert(mem.contains(component.code.bytes(), "__weiv_cellScope.watch(count, \"count\");".bytes()));
-    assert(mem.contains(component.code.bytes(), "__weiv_cellScope.watch(__weiv_publisher_0.getCell(\"shared\"), \"shared\");".bytes()));
+    assert(slice.contains(component.code.bytes(), "__weiv_cellScope.watch(count, \"count\");".bytes()));
+    assert(slice.contains(component.code.bytes(), "__weiv_cellScope.watch(__weiv_publisher_0.getCell(\"shared\"), \"shared\");".bytes()));
     const state = &project.modules[1];
-    assert(mem.starts_with(state.module_path.bytes(), "__weiv_modules/".bytes()));
-    assert(mem.ends_with(state.module_path.bytes(), ".mjs".bytes()));
+    assert(slice.starts_with(state.module_path.bytes(), "__weiv_modules/".bytes()));
+    assert(slice.ends_with(state.module_path.bytes(), ".mjs".bytes()));
     const publisher = &project.modules[2];
     const state_path = state.module_path.bytes();
-    const publisher_prefix = string.from(state_path[..state_path.len() - 4]);
+    const publisher_prefix = valid_text.from_bytes(state_path[..state_path.len() - 4]);
     assert(publisher.module_path == $"{publisher_prefix}.publisher.mjs");
-    assert(mem.contains(component.code.bytes(), relative_output(component.module_path, publisher.module_path).bytes()));
+    assert(slice.contains(component.code.bytes(), relative_output(component.module_path, publisher.module_path).bytes()));
 }
 
 test "project build transpiles transitive TypeScript modules" {
@@ -132,15 +133,15 @@ test "project build transpiles transitive TypeScript modules" {
     };
     assert(project.modules.len() == 3);
     const helper = &project.modules[1];
-    assert(mem.starts_with(helper.module_path.bytes(), "__weiv_modules/".bytes()));
-    assert(mem.ends_with(helper.module_path.bytes(), ".mjs".bytes()));
-    assert(not mem.contains(helper.code.bytes(), "value: string".bytes()));
+    assert(slice.starts_with(helper.module_path.bytes(), "__weiv_modules/".bytes()));
+    assert(slice.ends_with(helper.module_path.bytes(), ".mjs".bytes()));
+    assert(not slice.contains(helper.code.bytes(), "value: string".bytes()));
     const punctuation = &project.modules[2];
-    assert(mem.starts_with(punctuation.module_path.bytes(), "__weiv_modules/".bytes()));
-    assert(mem.ends_with(punctuation.module_path.bytes(), ".mjs".bytes()));
+    assert(slice.starts_with(punctuation.module_path.bytes(), "__weiv_modules/".bytes()));
+    assert(slice.ends_with(punctuation.module_path.bytes(), ".mjs".bytes()));
     assert(helper.module_path != punctuation.module_path);
-    assert(mem.contains(helper.code.bytes(), relative_output(helper.module_path, punctuation.module_path).bytes()));
-    assert(mem.contains(punctuation.code.bytes(), "suffix".bytes()));
+    assert(slice.contains(helper.code.bytes(), relative_output(helper.module_path, punctuation.module_path).bytes()));
+    assert(slice.contains(punctuation.code.bytes(), "suffix".bytes()));
 }
 
 test "project inspector emits valid module graph JSON" {
@@ -170,8 +171,8 @@ test "project inspector emits valid module graph JSON" {
             panic("Expected project inspection object");
         }
     }
-    assert(mem.contains(encoded.bytes(), "\"CardUsage.mjs\"".bytes()));
-    assert(mem.contains(encoded.bytes(), "\"Card.mjs\"".bytes()));
+    assert(slice.contains(encoded.bytes(), "\"CardUsage.mjs\"".bytes()));
+    assert(slice.contains(encoded.bytes(), "\"Card.mjs\"".bytes()));
 }
 
 test "project build selects direct mutable managed publisher" {
@@ -187,17 +188,17 @@ test "project build selects direct mutable managed publisher" {
     };
     assert(project.modules.len() == 3);
     const component = &project.modules[0];
-    assert(mem.contains(component.code.bytes(), "__weiv_publisher_0.getCell(\"count\")".bytes()));
-    assert(mem.contains(component.code.bytes(), "__weiv_publisher_1.getCell(\"other\")".bytes()));
+    assert(slice.contains(component.code.bytes(), "__weiv_publisher_0.getCell(\"count\")".bytes()));
+    assert(slice.contains(component.code.bytes(), "__weiv_publisher_1.getCell(\"other\")".bytes()));
     const state = &project.modules[1];
-    assert(mem.contains(state.code.bytes(), "__weiv_afterModuleWrite".bytes()));
+    assert(slice.contains(state.code.bytes(), "__weiv_afterModuleWrite".bytes()));
     const publisher = &project.modules[2];
-    assert(mem.starts_with(state.module_path.bytes(), "__weiv_modules/".bytes()));
+    assert(slice.starts_with(state.module_path.bytes(), "__weiv_modules/".bytes()));
     const state_path = state.module_path.bytes();
-    const publisher_prefix = string.from(state_path[..state_path.len() - 4]);
+    const publisher_prefix = valid_text.from_bytes(state_path[..state_path.len() - 4]);
     assert(publisher.module_path == $"{publisher_prefix}.publisher.mjs");
-    assert(mem.contains(component.code.bytes(), relative_output(component.module_path, publisher.module_path).bytes()));
-    assert(mem.contains(publisher.code.bytes(), "createModuleState".bytes()));
+    assert(slice.contains(component.code.bytes(), relative_output(component.module_path, publisher.module_path).bytes()));
+    assert(slice.contains(publisher.code.bytes(), "createModuleState".bytes()));
 }
 
 test "project build follows local export and import aliases for managed state" {
@@ -213,10 +214,10 @@ test "project build follows local export and import aliases for managed state" {
     };
     assert(project.modules.len() == 3);
     const component = &project.modules[0];
-    assert(mem.contains(component.code.bytes(), "getCell(\"count\")".bytes()));
+    assert(slice.contains(component.code.bytes(), "getCell(\"count\")".bytes()));
     const publisher = &project.modules[2];
-    assert(mem.ends_with(publisher.module_path.bytes(), ".publisher.mjs".bytes()));
-    assert(mem.contains(component.code.bytes(), relative_output(component.module_path, publisher.module_path).bytes()));
+    assert(slice.ends_with(publisher.module_path.bytes(), ".publisher.mjs".bytes()));
+    assert(slice.contains(component.code.bytes(), relative_output(component.module_path, publisher.module_path).bytes()));
 }
 
 test "project build resolves named reexport chain to owning publisher module" {
@@ -233,9 +234,9 @@ test "project build resolves named reexport chain to owning publisher module" {
     assert(project.modules.len() == 5);
     const component = &project.modules[0];
     const publisher = &project.modules[4];
-    assert(mem.contains(component.code.bytes(), relative_output(component.module_path, publisher.module_path).bytes()));
-    assert(mem.contains(component.code.bytes(), "getCell(\"count\")".bytes()));
-    assert(mem.ends_with(publisher.module_path.bytes(), ".publisher.mjs".bytes()));
+    assert(slice.contains(component.code.bytes(), relative_output(component.module_path, publisher.module_path).bytes()));
+    assert(slice.contains(component.code.bytes(), "getCell(\"count\")".bytes()));
+    assert(slice.ends_with(publisher.module_path.bytes(), ".publisher.mjs".bytes()));
 }
 
 test "project build resolves star reexport to owning publisher module" {
@@ -252,9 +253,9 @@ test "project build resolves star reexport to owning publisher module" {
     assert(project.modules.len() == 4);
     const component = &project.modules[0];
     const publisher = &project.modules[3];
-    assert(mem.contains(component.code.bytes(), relative_output(component.module_path, publisher.module_path).bytes()));
-    assert(mem.contains(component.code.bytes(), "getCell(\"count\")".bytes()));
-    assert(mem.ends_with(publisher.module_path.bytes(), ".publisher.mjs".bytes()));
+    assert(slice.contains(component.code.bytes(), relative_output(component.module_path, publisher.module_path).bytes()));
+    assert(slice.contains(component.code.bytes(), "getCell(\"count\")".bytes()));
+    assert(slice.ends_with(publisher.module_path.bytes(), ".publisher.mjs".bytes()));
 }
 
 test "project build rejects ambiguous managed star export" {

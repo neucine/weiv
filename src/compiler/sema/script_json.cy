@@ -30,7 +30,7 @@ pub fn text(value: &const Value): string ! ScriptDecodeError {
 
 pub fn optional_text(value: &const Value): ?string ! ScriptDecodeError {
     switch value {
-        .null_value => {
+        .null => {
             const empty: ?string = none;
             return empty;
         }

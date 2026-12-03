@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 import { decode as mutation_result, MutationProbeError } from .compiler.sema.decode_mutation_probe;
 import { parse } from .compiler.parser.template.parse;
 import { normalize } from .compiler.parser.template.normalize;
@@ -37,7 +38,7 @@ fn primitive(source: string, locals: &const List<string>, names: &const List<str
         panic("Expected wrapper");
     };
     assert(text(output.view(), range) == source);
-    return string.from(output.view());
+    return valid_text.from_bytes(output.view());
 }
 
 test "lexical input snapshot owns names and preserves binding import order and duplicates" {
@@ -225,7 +226,7 @@ test "mutation probe validates every record and preserves false or empty results
 
 fn expect_nul(operation: i32): void {
     const bytes: [3]u8 = [97, 0, 98];
-    const source = string.from(bytes[..3]);
+    const source = valid_text.from_bytes(bytes[..3]);
     if operation == 0 {
         const result = handler_kind(source) catch (code) {
             assert(code == ScriptBackendError.embedded_nul);
@@ -279,7 +280,7 @@ test "lexical scope capture is iterative for deeply nested templates" {
     for byte in "{{outside}}".bytes() {
         bytes.push(byte);
     }
-    const source = string.from(bytes.view());
+    const source = valid_text.from_bytes(bytes.view());
     const result = basic_inputs(source);
     assert(result.expressions.len() == 258);
     assert(result.expressions[0].locals.len() == 0);

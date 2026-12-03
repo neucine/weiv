@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 import { parse } from .compiler.parser.template.parse;
 import { normalize } from .compiler.parser.template.normalize;
 import { bind } from .compiler.sema.bind_template;
@@ -439,7 +440,7 @@ test "deep lowering uses flat nodes and nonrecursive edge storage" {
         }
         i = i + 1;
     }
-    const result = basic(string.from(source.view()));
+    const result = basic(valid_text.from_bytes(source.view()));
     assert(result.nodes.len() == 513);
     assert(result.roots.len() == 1);
 }

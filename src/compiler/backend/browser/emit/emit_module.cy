@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Coordinator operation: fixed-topology template and selected state -> ES module.
 import { BrowserComponent } from .compiler.backend.browser.component;
 import { ImportOverride, JavaScriptModule } from .compiler.backend.browser.emit.javascript_module;
@@ -146,7 +147,7 @@ pub fn emit_with_selection(component: &const BrowserComponent, overrides: &const
     append(&out, fragments.destroy_footer());
     append(&out, fragments.mount_exports());
     return {
-        code: string.from(out.view()),
+        code: valid_text.from_bytes(out.view()),
         scope_id: scope,
         css: css
     };

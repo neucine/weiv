@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 import { Span } from .compiler.source;
 import { compile_report, take_unit, TakeUnitError } from .compiler.compile;
 import { ComponentCompileReport, ComponentUnit } from .compiler.component_unit;
@@ -178,7 +179,7 @@ test "backend transport failure is distinct from script rejection" {
         entries: list<ComponentSlotManifest>()
     };
     const path: [3]u8 = [97, 0, 98];
-    const report = compile_report(valid_input("<p/>"), string.from(path[..3]), &manifests);
+    const report = compile_report(valid_input("<p/>"), valid_text.from_bytes(path[..3]), &manifests);
     if report.failure is value {
         assert(value.stage == CompilationStage.script_backend);
         assert(value.code == "embedded_nul");
@@ -358,4 +359,21 @@ test "source mapping distinguishes file template script and rejects invalid rang
     } else {
         assert(false);
     }
+}
+
+test "binding diagnostic maps to the missing name in the component file" {
+    const report = compile(valid_input("<p>{{ missing + missing() }}</p>"));
+    var found = false;
+    for diagnostic in report.diagnostics {
+        if diagnostic.code == "unresolved_binding" {
+            assert(diagnostic.origin == SourceOrigin.template);
+            if map_span(&report, &diagnostic) is span {
+                assert(text(report.source.bytes(), span) == "missing");
+            } else {
+                assert(false);
+            }
+            found = true;
+        }
+    }
+    assert(found);
 }

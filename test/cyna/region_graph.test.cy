@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 import { ScriptFacts, ScriptBinding, ScriptImport, ScriptDiagnostic, HelperFacts, MutationFacts, AliasFacts, CallbackRegistrationFacts } from .compiler.sema.script_facts;
 import { parse } from .compiler.parser.template.parse;
 import { normalize } from .compiler.parser.template.normalize;
@@ -103,7 +104,7 @@ fn names(graph: &const RegionGraph, index: usize, expected: string): void {
         }
         i = i + 1;
     }
-    assert(string.from(bytes.view()) == expected);
+    assert(valid_text.from_bytes(bytes.view()) == expected);
 }
 fn no_hint(source: string): void {
     const graph = plan(source);
@@ -339,7 +340,7 @@ test "deep ordinary trees allocate one text region with original provenance" {
         }
         i = i + 1;
     }
-    const graph = plan(string.from(bytes.view()));
+    const graph = plan(valid_text.from_bytes(bytes.view()));
     assert(graph.regions.len() == 1);
     assert(graph.regions[0].node_id == 512);
     assert(graph.regions[0].span.start == 1536);
@@ -365,7 +366,7 @@ test "nested structural nodes form one owning region with complete dependency cl
         }
         i = i + 1;
     }
-    const graph = plan(string.from(bytes.view()));
+    const graph = plan(valid_text.from_bytes(bytes.view()));
     assert(graph.regions.len() == 1);
     names(&graph, 0, "a,imported");
     assert(graph.table.paths.len() == 0);

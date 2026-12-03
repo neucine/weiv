@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: compiled browser component -> human-readable invalidation graph.
 import { BrowserComponent } from .compiler.backend.browser.component;
 import { RegionKind, region_kind_label } from .compiler.backend.browser.region_graph;
@@ -6,7 +7,7 @@ import { DependencyList } from .compiler.backend.browser.dependencies;
 import { collect_expression } from .compiler.backend.browser.collect_dependencies;
 import { collect as collect_paths } from .compiler.backend.browser.collect_tracked_paths;
 import { Span } from .compiler.source;
-import std.mem;
+import std.slice;
 
 struct Diagnostic {
     severity: string;
@@ -58,7 +59,7 @@ fn append_ids(out: &List<u8>, values: &const List<usize>): void {
 
 fn template_text(component: &const BrowserComponent, span: Span): string {
     const offset = component.unit.sfc_document.template.content_span.start;
-    return string.from(component.unit.source.bytes()[offset + span.start..offset + span.end]);
+    return valid_text.from_bytes(component.unit.source.bytes()[offset + span.start..offset + span.end]);
 }
 
 fn template_source(component: &const BrowserComponent): []const u8 {
@@ -68,11 +69,11 @@ fn template_source(component: &const BrowserComponent): []const u8 {
 
 fn script_text(component: &const BrowserComponent): string {
     const span = component.unit.sfc_document.script.content_span;
-    return string.from(component.unit.source.bytes()[span.start..span.end]);
+    return valid_text.from_bytes(component.unit.source.bytes()[span.start..span.end]);
 }
 
 fn contains(text: string, needle: string): bool {
-    if mem.index_of(text.bytes(), needle.bytes()) is none {
+    if slice.index_of(text.bytes(), needle.bytes()) is none {
         return false;
     }
     return true;
@@ -323,7 +324,7 @@ fn format_region_nodes(component: &BrowserComponent, out: &List<u8>, state: &For
                 var nested_locals = list<string>();
                 var local_index: usize = 0;
                 while local_index < locals.len() {
-                    nested_locals.push(string.from(locals[local_index].bytes()));
+                    nested_locals.push(valid_text.from_bytes(locals[local_index].bytes()));
                     local_index = local_index + 1;
                 }
                 nested_locals.push(item_name);
@@ -576,5 +577,5 @@ pub fn format(component: &BrowserComponent): string {
     }
     boundary_nodes(component, &component.render_tree.roots, &out, 1);
     format_diagnostics(&state, &out);
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }

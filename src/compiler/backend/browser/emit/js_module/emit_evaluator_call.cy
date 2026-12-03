@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: typed evaluator reference -> JavaScript invocation, never a source sentinel.
 import { EvaluatorRecord, EvaluatorArgument } from .compiler.backend.browser.emit.evaluator_plan;
 import { append } from .compiler.backend.browser.emit.js_module.write_javascript;
@@ -15,5 +16,5 @@ pub fn emit(record: &const EvaluatorRecord, scope: string): string {
         }
     }
     append(&output, $"))({scope})");
-    return string.from(output.view());
+    return valid_text.from_bytes(output.view());
 }

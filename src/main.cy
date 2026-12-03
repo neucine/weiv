@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 import std.io;
 import { compile_report, take_unit } from .compiler.compile;
 import { ComponentCompileReport } from .compiler.component_unit;
@@ -19,7 +20,7 @@ import std.process;
 import { Stdio } from std.process;
 import std.fs;
 import { FsError } from std.fs;
-import std.mem;
+import std.slice;
 import { lower_module_cells_raw, analyze_module_state_raw, analyze_raw, canonical_path, write_stderr } from .ffi.script_backend;
 import { decode as decode_module_cells } from .compiler.backend.browser.emit.js_module.decode_cell_output;
 import { JavaScriptError } from .compiler.backend.browser.emit.javascript_errors;
@@ -61,6 +62,14 @@ fn fs_error_label(code: FsError): string {
         .already_exists => "PathAlreadyExists";
         .invalid_path => "BadPathName";
         .io_error => "InputOutput";
+        .invalid_mode => "InvalidMode";
+        .invalid_utf8 => "InvalidUtf8";
+        .cross_device => "CrossDevice";
+        .unsupported => "Unsupported";
+        .is_directory => "IsDirectory";
+        .not_regular_file => "NotRegularFile";
+        .not_directory => "NotDirectory";
+        .too_many_symlinks => "TooManySymlinks";
     };
 }
 
@@ -167,7 +176,7 @@ fn write_ast_failure(path: string, error_name: string, json: bool): void {
 fn emit_ast_document(source: string, path: string, output: ?string, sfc: &const SfcDocument, json: bool): i32 {
     const bytes = source.bytes();
     const template_span = sfc.template.content_span;
-    const template_source = string.from(bytes[template_span.start..template_span.end]);
+    const template_source = valid_text.from_bytes(bytes[template_span.start..template_span.end]);
     var document = parse_template(template_source.bytes()) catch (code) {
         write_ast_failure(path, template_error_name(code), json);
         return 1;
@@ -361,7 +370,7 @@ fn run_emit_lir_direct(path: string, output: ?string, json: bool): i32 {
         if value.sfc_document is sfc {
             if value.lir_document is document {
                 const bytes = value.source.bytes();
-                const template = string.from(bytes[sfc.template.content_span.start..sfc.template.content_span.end]);
+                const template = valid_text.from_bytes(bytes[sfc.template.content_span.start..sfc.template.content_span.end]);
                 const formatted = inspect_lir(template, &document);
                 if not write_output(output, formatted) {
                     return 1;
@@ -390,7 +399,7 @@ fn run_emit_render_direct(path: string, output: ?string, json: bool): i32 {
         const browser = build_browser(unit);
         const bytes = browser.unit.source.bytes();
         const span = browser.unit.sfc_document.template.content_span;
-        const template = string.from(bytes[span.start..span.end]);
+        const template = valid_text.from_bytes(bytes[span.start..span.end]);
         const formatted = inspect_render_tree(template, &browser.render_tree);
         if not write_output(output, formatted) {
             return 1;
@@ -607,7 +616,7 @@ fn encode_names(names: &const List<string>): string {
         i = i + 1;
     }
     append_javascript(&out, "]");
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }
 
 fn script_binding_names(script: &const ScriptFacts): List<string> {
@@ -616,7 +625,7 @@ fn script_binding_names(script: &const ScriptFacts): List<string> {
     while i < script.bindings.len() {
         const binding = &script.bindings[i];
         if binding.template_visible {
-            names.push(string.from(binding.name.bytes()));
+            names.push(valid_text.from_bytes(binding.name.bytes()));
         }
         i = i + 1;
     }
@@ -631,7 +640,7 @@ fn node_cell_diagnostics(graph: &const ComponentGraph, node: &const ComponentNod
     if report.script is script {
         if report.sfc_document is section {
             const span = section.script.content_span;
-            const source = string.from(node.source.bytes()[span.start..span.end]);
+            const source = valid_text.from_bytes(node.source.bytes()[span.start..span.end]);
             const names = script_binding_names(&script.facts);
             const names_json = encode_names(&names);
             const diagnostics = inspect_cell_diagnostics(source, node.path, document_path, node.source, span.start, names_json, false);
@@ -687,7 +696,7 @@ fn write_cli_issue(action: string, source_path: string, code: string, message: s
 
 fn is_retired_reactivity_name(name: string): bool {
     const bytes = name.bytes();
-    return mem.ends_with(bytes, "-legacy".bytes()) or name == "js-cells" or name == "app-cells";
+    return slice.ends_with(bytes, "-legacy".bytes()) or name == "js-cells" or name == "app-cells";
 }
 
 fn write_retired_reactivity_issue(name: string, json: bool): void {
@@ -768,8 +777,8 @@ fn write_app_module_diagnostics(graph: &const ComponentGraph, json: bool, includ
             var import_index: usize = 0;
             while import_index < script.facts.imports.len() {
                 const record = &script.facts.imports[import_index];
-                if mem.starts_with(record.source.bytes(), "./".bytes()) or mem.starts_with(record.source.bytes(), "../".bytes()) {
-                    if not mem.ends_with(record.source.bytes(), ".weiv".bytes()) {
+                if slice.starts_with(record.source.bytes(), "./".bytes()) or slice.starts_with(record.source.bytes(), "../".bytes()) {
+                    if not slice.ends_with(record.source.bytes(), ".weiv".bytes()) {
                         const path = resolve_local(node.path, record.source) catch (code) {
                             import_index = import_index + 1;
                             continue;
@@ -783,7 +792,7 @@ fn write_app_module_diagnostics(graph: &const ComponentGraph, json: bool, includ
                             j = j + 1;
                         }
                         if not seen {
-                            visited.push(string.from(path.bytes()));
+                            visited.push(valid_text.from_bytes(path.bytes()));
                             const source = fs.read_file(path) catch (code) {
                                 import_index = import_index + 1;
                                 continue;
@@ -801,7 +810,7 @@ fn write_app_module_diagnostics(graph: &const ComponentGraph, json: bool, includ
                                     var candidate_import: usize = 0;
                                     while candidate_import < candidate_script.facts.imports.len() {
                                         const imported_record = &candidate_script.facts.imports[candidate_import];
-                                        if (mem.starts_with(imported_record.source.bytes(), "./".bytes()) or mem.starts_with(imported_record.source.bytes(), "../".bytes())) and not mem.ends_with(imported_record.source.bytes(), ".weiv".bytes()) {
+                                        if (slice.starts_with(imported_record.source.bytes(), "./".bytes()) or slice.starts_with(imported_record.source.bytes(), "../".bytes())) and not slice.ends_with(imported_record.source.bytes(), ".weiv".bytes()) {
                                             const imported_path = resolve_local(candidate.path, imported_record.source) catch (code) {
                                                 candidate_import = candidate_import + 1;
                                                 continue;
@@ -820,7 +829,7 @@ fn write_app_module_diagnostics(graph: &const ComponentGraph, json: bool, includ
                                                     n = n + 1;
                                                 }
                                                 if not duplicate {
-                                                    names.push(string.from(name.bytes()));
+                                                    names.push(valid_text.from_bytes(name.bytes()));
                                                 }
                                             }
                                         }
@@ -853,7 +862,7 @@ fn main(): i32 {
     var json_diagnostics = false;
     var arg_index: usize = 1;
     while arg_index < raw_args.len() {
-        const current = string.from(raw_args[arg_index].bytes());
+        const current = valid_text.from_bytes(raw_args[arg_index].bytes());
         if current == "--runtime-dir" {
             if arg_index + 1 >= raw_args.len() {
                 if json_diagnostics {
@@ -1278,7 +1287,7 @@ fn main(): i32 {
             var report = compile_report(node.source, node.path, &manifests);
             if report.sfc_document is sfc {
                 const bytes = node.source.bytes();
-                const template = string.from(bytes[sfc.template.content_span.start..sfc.template.content_span.end]);
+                const template = valid_text.from_bytes(bytes[sfc.template.content_span.start..sfc.template.content_span.end]);
                 if emit_css_mode {
                     const unit = take_unit(&report) catch (code) {
                         io.write_line("Cannot emit scoped CSS: component compilation failed");

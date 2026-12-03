@@ -169,13 +169,13 @@ fn bind_element(source: []const u8, raw: &const TemplateDocument, normalized: &c
                 if binding.deprecated_syntax {
                     context.diagnostic(&output.diagnostics, "directive.deprecated_syntax", context.text(source, binding.name), "bind: is deprecated; use the canonical :name binding syntax", directive.span);
                 }
-                output.expressions.push(bind_expression.bind(source, binding.expression, location, script, scopes, &output.diagnostics));
+                output.expressions.push(bind_expression.bind(source, binding.expression, script, scopes, &output.diagnostics));
             }
             .event(event) => {
                 if event.deprecated_syntax {
                     context.diagnostic(&output.diagnostics, "directive.deprecated_syntax", context.text(source, event.name), "on: is deprecated; use the canonical @event syntax", directive.span);
                 }
-                output.expressions.push(bind_expression.bind(source, event.expression, location, script, scopes, &output.diagnostics));
+                output.expressions.push(bind_expression.bind(source, event.expression, script, scopes, &output.diagnostics));
             }
             .slot_assign(name) => {}
             _ => {
@@ -231,13 +231,13 @@ pub fn bind(source: []const u8, raw: &const TemplateDocument, normalized: &const
             .text(span) => {}
             .slot_outlet(raw_id) => {}
             .interpolation(expression) => {
-                output.expressions.push(bind_expression.bind(source, expression, node.span, script, &scopes, &output.diagnostics));
+                output.expressions.push(bind_expression.bind(source, expression, script, &scopes, &output.diagnostics));
             }
             .conditional(branch) => {
-                output.expressions.push(bind_expression.bind(source, branch.condition, node.span, script, &scopes, &output.diagnostics));
+                output.expressions.push(bind_expression.bind(source, branch.condition, script, &scopes, &output.diagnostics));
             }
             .for_loop(loop) => {
-                output.expressions.push(bind_expression.bind(source, loop.iterable_expr, node.span, script, &scopes, &output.diagnostics));
+                output.expressions.push(bind_expression.bind(source, loop.iterable_expr, script, &scopes, &output.diagnostics));
                 scopes.push(LoopScope {
                     name: context.text(source, loop.item_name),
                     end: node.subtree_end

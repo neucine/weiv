@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 import std.io;
 import { ScriptFacts, ScriptBinding, ScriptImport, ScriptDiagnostic, HelperFacts, MutationFacts, AliasFacts, CallbackRegistrationFacts } from .compiler.sema.script_facts;
 import { LirDocument, LirNode, LirExpressionFacts, LirExpressionReference } from .compiler.lower.lir;
@@ -118,7 +119,7 @@ fn expect(output: &const DependencyList, expected: string): void {
         }
         i = i + 1;
     }
-    const actual = string.from(bytes.view());
+    const actual = valid_text.from_bytes(bytes.view());
     if actual != expected {
         io.write_line($"expected {expected}, got {actual}");
     }
@@ -396,7 +397,7 @@ test "deep node collection scopes are iterative and do not mutate supplied local
     var script = facts();
     add(&script, "items", false);
     const locals = one("outer");
-    const output = node(string.from(bytes.view()), &script, &locals, false);
+    const output = node(valid_text.from_bytes(bytes.view()), &script, &locals, false);
     expect(&output, "items,item,outer");
     assert(locals.len() == 1);
     assert(locals[0] == "outer");

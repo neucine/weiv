@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: loaded component graph -> imported slot manifests and browser modules.
 import { ComponentGraph } from .compiler.project.component_graph;
 import { ProjectBuild, ProjectModule } from .compiler.project.project_build;
@@ -22,7 +23,7 @@ import { ScriptFacts } from .compiler.sema.script_facts;
 import { should_preserve } from .compiler.backend.browser.emit.js_module.emit_module_imports;
 import { basename } from std.path;
 import std.fs;
-import std.mem;
+import std.slice;
 import std.json;
 import { analyze_module_state_raw, transpile_module_raw, lower_module_cells_raw } from .ffi.script_backend;
 import .compiler.sema.script_json as validation;
@@ -118,7 +119,7 @@ fn lower_managed_modules(graph: &const ComponentGraph, entries: &List<ModuleEntr
                 }
                 const companion_name = basename(target.publisher_path);
                 const companion = $"./{companion_name}";
-                const lowered = try lower_one_module(modules, index, companion, string.from(names.view()));
+                const lowered = try lower_one_module(modules, index, companion, valid_text.from_bytes(names.view()));
                 const final = rewrite_module_imports(lowered, entries, graph, target.module_path, target.source_path, false) catch (code) {
                     throw ProjectBuildError.module_analysis;
                 };
@@ -128,7 +129,7 @@ fn lower_managed_modules(graph: &const ComponentGraph, entries: &List<ModuleEntr
                 };
                 modules.push(ProjectModule {
                     source_path: $"{target.source_path}#publisher",
-                    module_path: string.from(target.publisher_path.bytes()),
+                    module_path: valid_text.from_bytes(target.publisher_path.bytes()),
                     code: publisher_code,
                     css: ""
                 });
@@ -220,8 +221,8 @@ fn references(source: string, path: string): List<SourceReference> !ProjectBuild
 
 fn add_local_module(graph: &const ComponentGraph, entries: &List<ModuleEntry>, modules: &List<ProjectModule>, source_path: string, source: string): void ! ProjectBuildError {
     const bytes = source.bytes();
-    if (mem.starts_with(bytes, "./".bytes()) or mem.starts_with(bytes, "../".bytes())) {
-        if mem.ends_with(bytes, ".weiv".bytes()) {
+    if (slice.starts_with(bytes, "./".bytes()) or slice.starts_with(bytes, "../".bytes())) {
+        if slice.ends_with(bytes, ".weiv".bytes()) {
             return;
         }
         const path = resolve_local(source_path, source) catch (code) {
@@ -234,7 +235,7 @@ fn add_local_module(graph: &const ComponentGraph, entries: &List<ModuleEntry>, m
             throw ProjectBuildError.module_collision;
         };
         const entry = &entries[module_index];
-        const output = string.from(entry.output.bytes());
+        const output = valid_text.from_bytes(entry.output.bytes());
         var found = false;
         var j: usize = 0;
         while j < modules.len() {
@@ -249,7 +250,7 @@ fn add_local_module(graph: &const ComponentGraph, entries: &List<ModuleEntry>, m
                 throw ProjectBuildError.module_read_failure;
             };
             var code = source_code;
-            if mem.ends_with(path.bytes(), ".ts".bytes()) or mem.ends_with(path.bytes(), ".mts".bytes()) {
+            if slice.ends_with(path.bytes(), ".ts".bytes()) or slice.ends_with(path.bytes(), ".mts".bytes()) {
                 code = transpile_module_raw(source_code, path) catch (error) {
                     throw ProjectBuildError.module_transpile;
                 };
@@ -284,8 +285,8 @@ fn add_nested_modules(graph: &const ComponentGraph, entries: &List<ModuleEntry>,
     var i: usize = 0;
     while i < modules.len() {
         const artifact = &modules[i];
-        const artifact_path = string.from(artifact.source_path.bytes());
-        if mem.ends_with(artifact_path.bytes(), ".mjs".bytes()) or mem.ends_with(artifact_path.bytes(), ".js".bytes()) or mem.ends_with(artifact_path.bytes(), ".ts".bytes()) or mem.ends_with(artifact_path.bytes(), ".mts".bytes()) {
+        const artifact_path = valid_text.from_bytes(artifact.source_path.bytes());
+        if slice.ends_with(artifact_path.bytes(), ".mjs".bytes()) or slice.ends_with(artifact_path.bytes(), ".js".bytes()) or slice.ends_with(artifact_path.bytes(), ".ts".bytes()) or slice.ends_with(artifact_path.bytes(), ".mts".bytes()) {
             const original = fs.read_file(artifact_path) catch (code) {
                 throw ProjectBuildError.module_read_failure;
             };
@@ -322,7 +323,7 @@ fn manifest(source: string): SlotManifest ! ProjectBuildError {
         const entry = &report.manifest.entries[i];
         var name: ?string = none;
         if entry.name is text {
-            name = string.from(text.bytes());
+            name = valid_text.from_bytes(text.bytes());
         }
         entries.push(SlotEntry {
             name: name,
@@ -347,7 +348,7 @@ pub fn component_manifests(graph: &const ComponentGraph, path: string): Componen
             if target is index {
                 const child = &graph.nodes[index];
                 manifests.entries.push(ComponentSlotManifest {
-                    tag_name: string.from(imported.local_name.bytes()),
+                    tag_name: valid_text.from_bytes(imported.local_name.bytes()),
                     manifest: try manifest(child.source)
                 });
             } else {
@@ -393,7 +394,7 @@ pub fn build(graph: &const ComponentGraph): ProjectBuild ! ProjectBuildError {
                     throw ProjectBuildError.module_path_invalid;
                 };
                 overrides.push(ImportOverride {
-                    source: string.from(record.source.bytes()),
+                    source: valid_text.from_bytes(record.source.bytes()),
                     target: target
                 });
             }
@@ -409,8 +410,8 @@ pub fn build(graph: &const ComponentGraph): ProjectBuild ! ProjectBuildError {
             append(&stylesheet, artifact.css);
         }
         modules.push(ProjectModule {
-            source_path: string.from(node.path.bytes()),
-            module_path: string.from(node.module_path.bytes()),
+            source_path: valid_text.from_bytes(node.path.bytes()),
+            module_path: valid_text.from_bytes(node.module_path.bytes()),
             code: artifact.code,
             css: artifact.css
         });
@@ -422,8 +423,8 @@ pub fn build(graph: &const ComponentGraph): ProjectBuild ! ProjectBuildError {
     const entry = graph.find_node(graph.entry_path);
     if entry is index {
         const entry_node = &graph.nodes[index];
-        const entry_module = string.from(entry_node.module_path.bytes());
-        const css = string.from(stylesheet.view());
+        const entry_module = valid_text.from_bytes(entry_node.module_path.bytes());
+        const css = valid_text.from_bytes(stylesheet.view());
         return ProjectBuild {
             entry_module: entry_module,
             modules: modules,

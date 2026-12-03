@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: component template ownership -> warning-only reactive boundary diagnostics.
 import { ComponentUnit } from .compiler.component_unit;
 import { ProjectDiagnostic, location } from .compiler.project.diagnostics;
@@ -8,7 +9,7 @@ import { Span } from .compiler.source;
 import { basename } from std.path;
 import std.fs;
 import std.json;
-import std.mem;
+import std.slice;
 import { Value } from std.json;
 import { ScriptDecodeError } from .compiler.sema.script_json;
 import .compiler.sema.script_json as validation;
@@ -197,7 +198,7 @@ fn facts_from_source(source: string, path: string): ?Facts {
 
 fn component_facts(unit: &const ComponentUnit): ?Facts {
     const span = unit.sfc_document.script.content_span;
-    const source = string.from(unit.source.bytes()[span.start..span.end]);
+    const source = valid_text.from_bytes(unit.source.bytes()[span.start..span.end]);
     return facts_from_source(source, unit.source_path);
 }
 
@@ -243,7 +244,7 @@ fn count_sequence(value: string, needle: string): usize {
     var count: usize = 0;
     var i: usize = 0;
     while i + target.len() <= bytes.len() {
-        if mem.starts_with(bytes[i..], target) {
+        if slice.starts_with(bytes[i..], target) {
             count = count + 1;
             i = i + target.len();
         } else {
@@ -267,14 +268,14 @@ fn trace(via: string, path: string): string {
 
 fn factory_kind(path: string, module_facts: &const Facts, maybe_factory: ?string, via: string, visited: &List<string>): string {
     if maybe_factory is factory {
-        if mem.index_of(factory.bytes(), ".".bytes()) is factory_dot_at {
-            const factory_root = string.from(factory.bytes()[0..factory_dot_at]);
-            const factory_member = string.from(factory.bytes()[factory_dot_at + 1..]);
+        if slice.index_of(factory.bytes(), ".".bytes()) is factory_dot_at {
+            const factory_root = valid_text.from_bytes(factory.bytes()[0..factory_dot_at]);
+            const factory_member = valid_text.from_bytes(factory.bytes()[factory_dot_at + 1..]);
             var namespace_import_index: usize = 0;
             while namespace_import_index < module_facts.imports.len() {
                 const record = &module_facts.imports[namespace_import_index];
                 if record.local == factory_root and
-                (mem.starts_with(record.source.bytes(), "./".bytes()) or mem.starts_with(record.source.bytes(), "../".bytes())) {
+                (slice.starts_with(record.source.bytes(), "./".bytes()) or slice.starts_with(record.source.bytes(), "../".bytes())) {
                     const target = resolve_local(path, record.source) catch (code) {
                         namespace_import_index = namespace_import_index + 1;
                         continue;
@@ -287,7 +288,7 @@ fn factory_kind(path: string, module_facts: &const Facts, maybe_factory: ?string
                             if exported.exported == record.imported and exported.kind == "namespace_reexport" {
                                 if exported.source is source {
                                     if source == "weiv:observable" and (factory_member == "observable" or factory_member == "snapshot") {
-                                        return string.from(factory_member.bytes());
+                                        return valid_text.from_bytes(factory_member.bytes());
                                     }
                                 }
                             }
@@ -303,9 +304,9 @@ fn factory_kind(path: string, module_facts: &const Facts, maybe_factory: ?string
             const record = &module_facts.imports[import_index];
             if record.local == factory {
                 if record.source == "weiv:observable" and (record.imported == "observable" or record.imported == "snapshot") {
-                    return string.from(record.imported.bytes());
+                    return valid_text.from_bytes(record.imported.bytes());
                 }
-                if mem.starts_with(record.source.bytes(), "./".bytes()) or mem.starts_with(record.source.bytes(), "../".bytes()) {
+                if slice.starts_with(record.source.bytes(), "./".bytes()) or slice.starts_with(record.source.bytes(), "../".bytes()) {
                     const target = resolve_local(path, record.source) catch (code) {
                         import_index = import_index + 1;
                         continue;
@@ -314,7 +315,7 @@ fn factory_kind(path: string, module_facts: &const Facts, maybe_factory: ?string
                     if not factory_origin.verified {
                         return "unknown";
                     }
-                    return string.from(factory_origin.kind.bytes());
+                    return valid_text.from_bytes(factory_origin.kind.bytes());
                 }
             }
             import_index = import_index + 1;
@@ -392,7 +393,7 @@ fn local_origin(path: string, name: string, via: string, visited: &List<string>)
     while i < module_facts.imports.len() {
         const record = &module_facts.imports[i];
         if record.local == name {
-            if mem.starts_with(record.source.bytes(), "./".bytes()) or mem.starts_with(record.source.bytes(), "../".bytes()) {
+            if slice.starts_with(record.source.bytes(), "./".bytes()) or slice.starts_with(record.source.bytes(), "../".bytes()) {
                 const target = resolve_local(path, record.source) catch (code) {
                     i = i + 1;
                     continue;
@@ -434,7 +435,7 @@ fn local_origin(path: string, name: string, via: string, visited: &List<string>)
                     external: false,
                     path: path,
                     name: name,
-                    kind: string.from(unstable.value_kind.bytes()),
+                    kind: valid_text.from_bytes(unstable.value_kind.bytes()),
                     via: via,
                     reason: "observable state has dynamic access or root replacement outside its notification path"
                 };
@@ -465,7 +466,7 @@ fn local_origin(path: string, name: string, via: string, visited: &List<string>)
         };
     }
     const value = &module_facts.bindings[maybe_index];
-    var kind = string.from(value.value_kind.bytes());
+    var kind = valid_text.from_bytes(value.value_kind.bytes());
     const resolved_factory_kind = factory_kind(path, &module_facts, value.factory, via, visited);
     if resolved_factory_kind.bytes().len() > 0 {
         kind = resolved_factory_kind;
@@ -526,7 +527,7 @@ fn resolve_export(path: string, name: string, via: string, visited: &List<string
             explicit = true;
             if record.source is source {
                 if record.imported is imported {
-                    if mem.starts_with(source.bytes(), "./".bytes()) or mem.starts_with(source.bytes(), "../".bytes()) {
+                    if slice.starts_with(source.bytes(), "./".bytes()) or slice.starts_with(source.bytes(), "../".bytes()) {
                         const target = resolve_local(path, source) catch (code) {
                             unresolved = true;
                             i = i + 1;
@@ -561,7 +562,7 @@ fn resolve_export(path: string, name: string, via: string, visited: &List<string
             const record = &module_facts.exports[i];
             if record.kind == "star" {
                 if record.source is source {
-                    if mem.starts_with(source.bytes(), "./".bytes()) or mem.starts_with(source.bytes(), "../".bytes()) {
+                    if slice.starts_with(source.bytes(), "./".bytes()) or slice.starts_with(source.bytes(), "../".bytes()) {
                         const target = resolve_local(path, source) catch (code) {
                             unresolved = true;
                             i = i + 1;
@@ -731,15 +732,15 @@ fn import_dependency_kind(module_facts: &const Facts, path: string, name: string
         const record = &module_facts.imports[i];
         if record.local == name {
             if record.source == "weiv:observable" {
-                return string.from(record.imported.bytes());
+                return valid_text.from_bytes(record.imported.bytes());
             }
-            if mem.starts_with(record.source.bytes(), "./".bytes()) or mem.starts_with(record.source.bytes(), "../".bytes()) {
+            if slice.starts_with(record.source.bytes(), "./".bytes()) or slice.starts_with(record.source.bytes(), "../".bytes()) {
                 const target = resolve_local(path, record.source) catch (code) {
                     return "external";
                 };
                 var visited = list<string>();
                 const origin = resolve_export(target, record.imported, trace("", target), &visited);
-                return string.from(origin.kind.bytes());
+                return valid_text.from_bytes(origin.kind.bytes());
             }
             return "external";
         }
@@ -761,7 +762,7 @@ fn closure_has_observable(path: string, root: string): bool {
         if seen(&visited, name) {
             continue;
         }
-        visited.push(string.from(name.bytes()));
+        visited.push(valid_text.from_bytes(name.bytes()));
         if binding(&module_facts, name) is index {
             const value = &module_facts.bindings[index];
             for dependency in value.reads {
@@ -771,7 +772,7 @@ fn closure_has_observable(path: string, root: string): bool {
                         return true;
                     }
                     if kind == "function" {
-                        pending.push(string.from(dependency.bytes()));
+                        pending.push(valid_text.from_bytes(dependency.bytes()));
                     }
                 } else {
                     const imported_kind = import_dependency_kind(&module_facts, path, dependency);
@@ -798,7 +799,7 @@ fn closure_has_raw(path: string, root: string): bool {
         if seen(&visited, name) {
             continue;
         }
-        visited.push(string.from(name.bytes()));
+        visited.push(valid_text.from_bytes(name.bytes()));
         if binding(&module_facts, name) is index {
             const value = &module_facts.bindings[index];
             for dependency in value.reads {
@@ -808,7 +809,7 @@ fn closure_has_raw(path: string, root: string): bool {
                         return true;
                     }
                     if kind == "function" {
-                        pending.push(string.from(dependency.bytes()));
+                        pending.push(valid_text.from_bytes(dependency.bytes()));
                     }
                 } else {
                     const imported_kind = import_dependency_kind(&module_facts, path, dependency);
@@ -825,7 +826,7 @@ fn closure_has_raw(path: string, root: string): bool {
 fn inspect_origin(unit: &const ComponentUnit, document_path: string, expression: Span, binding_name: string, origin: &const Origin, output: &List<ProjectDiagnostic>): void {
     if not origin.verified {
         var code = "reactivity.unverified_dependency";
-        if mem.starts_with(origin.reason.bytes(), "observable state".bytes()) {
+        if slice.starts_with(origin.reason.bytes(), "observable state".bytes()) {
             code = "reactivity.untracked_external_state";
         }
         warning(unit, document_path, expression, code, $"Reactive dependency {binding_name} resolves through {origin.via} with no verified subscription path. {origin.reason}. Use an explicit observable or subscription adapter.", output);
@@ -861,7 +862,7 @@ fn component_closure_has_observable(facts_value: &const Facts, root: string): bo
         if seen(&visited, name) {
             continue;
         }
-        visited.push(string.from(name.bytes()));
+        visited.push(valid_text.from_bytes(name.bytes()));
         if binding(facts_value, name) is index {
             const value = &facts_value.bindings[index];
             for dependency in value.reads {
@@ -871,7 +872,7 @@ fn component_closure_has_observable(facts_value: &const Facts, root: string): bo
                         return true;
                     }
                     if kind == "function" {
-                        pending.push(string.from(dependency.bytes()));
+                        pending.push(valid_text.from_bytes(dependency.bytes()));
                     }
                 }
             }
@@ -889,7 +890,7 @@ fn component_closure_has_raw(facts_value: &const Facts, root: string): bool {
         if seen(&visited, name) {
             continue;
         }
-        visited.push(string.from(name.bytes()));
+        visited.push(valid_text.from_bytes(name.bytes()));
         if binding(facts_value, name) is index {
             const value = &facts_value.bindings[index];
             for dependency in value.reads {
@@ -899,7 +900,7 @@ fn component_closure_has_raw(facts_value: &const Facts, root: string): bool {
                         return true;
                     }
                     if kind == "function" {
-                        pending.push(string.from(dependency.bytes()));
+                        pending.push(valid_text.from_bytes(dependency.bytes()));
                     }
                 }
             }
@@ -916,7 +917,7 @@ fn component_dependency_is_raw(facts_value: &const Facts, name: string, source_p
             if record.source == "weiv:observable" {
                 return false;
             }
-            if mem.starts_with(record.source.bytes(), "./".bytes()) or mem.starts_with(record.source.bytes(), "../".bytes()) {
+            if slice.starts_with(record.source.bytes(), "./".bytes()) or slice.starts_with(record.source.bytes(), "../".bytes()) {
                 const target = resolve_local(source_path, record.source) catch (code) {
                     return false;
                 };
@@ -984,11 +985,11 @@ fn closure_mutates_array(facts_value: &const Facts, target: string): bool {
         const value = &facts_value.bindings[i];
         if value.value_kind == "function" and list_has(&value.reads, target) {
             for call in value.calls {
-                if mem.ends_with(call.bytes(), ".pop".bytes()) or
-                mem.ends_with(call.bytes(), ".push".bytes()) or
-                mem.ends_with(call.bytes(), ".shift".bytes()) or
-                mem.ends_with(call.bytes(), ".unshift".bytes()) or
-                mem.ends_with(call.bytes(), ".splice".bytes()) {
+                if slice.ends_with(call.bytes(), ".pop".bytes()) or
+                slice.ends_with(call.bytes(), ".push".bytes()) or
+                slice.ends_with(call.bytes(), ".shift".bytes()) or
+                slice.ends_with(call.bytes(), ".unshift".bytes()) or
+                slice.ends_with(call.bytes(), ".splice".bytes()) {
                     return true;
                 }
             }
@@ -1004,7 +1005,7 @@ fn event_assignment_warnings(unit: &const ComponentUnit, document_path: string, 
     while i < unit.template_bindings.expressions.len() {
         const expression = &unit.template_bindings.expressions[i];
         if event_span(&unit.lir_document, expression.source) {
-            const text = string.from(unit.source.bytes()[
+            const text = valid_text.from_bytes(unit.source.bytes()[
                 offset + expression.source.start..
                 offset + expression.source.end
             ]);
@@ -1012,24 +1013,24 @@ fn event_assignment_warnings(unit: &const ComponentUnit, document_path: string, 
             while binding_index < unit.script.facts.bindings.len() {
                 const binding = &unit.script.facts.bindings[binding_index];
                 const prefix = $"{binding.name}=";
-                if mem.starts_with(text.bytes(), prefix.bytes()) {
+                if slice.starts_with(text.bytes(), prefix.bytes()) {
                     const span = Span {
                         start: offset + expression.source.start,
                         end: offset + expression.source.end
                     };
-                    if mem.index_of(text.bytes(), "Number(".bytes()) is none {
+                    if slice.index_of(text.bytes(), "Number(".bytes()) is none {
                         var library_source = "";
                         var library_name = "";
                         var import_index: usize = 0;
                         while import_index < unit.script.facts.imports.len() {
                             const imported = &unit.script.facts.imports[import_index];
                             const member = $"{imported.local_name}.";
-                            if mem.index_of(text.bytes(), member.bytes()) is none {
+                            if slice.index_of(text.bytes(), member.bytes()) is none {
                                 import_index = import_index + 1;
                                 continue;
                             }
-                            library_source = string.from(imported.source.bytes());
-                            library_name = string.from(imported.local_name.bytes());
+                            library_source = valid_text.from_bytes(imported.source.bytes());
+                            library_name = valid_text.from_bytes(imported.local_name.bytes());
                             import_index = import_index + 1;
                         }
                         var message = $"Weiv cannot verify reactive updates for this dependency: assigned value comes from a local or parameter whose ownership is unverified. Dependency: {document_path}::{binding.name} -> incoming. Use an explicit observable or subscription adapter. This dependency crosses an unverified ownership or notification boundary.";
@@ -1047,23 +1048,23 @@ fn event_assignment_warnings(unit: &const ComponentUnit, document_path: string, 
 }
 
 fn namespace_export_warning(unit: &const ComponentUnit, document_path: string, expression: Span, local_name: string, path: string, output: &List<ProjectDiagnostic>): void {
-    const text = string.from(unit.source.bytes()[expression.start..expression.end]);
+    const text = valid_text.from_bytes(unit.source.bytes()[expression.start..expression.end]);
     const target_facts = facts(path);
     if target_facts is target_value {
         const template_offset = unit.sfc_document.template.content_span.start;
         var expression_index: usize = 0;
         while expression_index < unit.template_bindings.expressions.len() {
             const candidate = &unit.template_bindings.expressions[expression_index];
-            const candidate_text = string.from(unit.source.bytes()[
+            const candidate_text = valid_text.from_bytes(unit.source.bytes()[
                 template_offset + candidate.source.start..
                 template_offset + candidate.source.end
             ]);
             var export_scan: usize = 0;
             while export_scan < target_value.exports.len() {
                 const exported = &target_value.exports[export_scan];
-                if mem.index_of(exported.exported.bytes(), ".".bytes()) is none {
+                if slice.index_of(exported.exported.bytes(), ".".bytes()) is none {
                     const member = $"{local_name}.{exported.exported}";
-                    if mem.index_of(candidate_text.bytes(), member.bytes()) is member_at {
+                    if slice.index_of(candidate_text.bytes(), member.bytes()) is member_at {
                         const candidate_span = Span {
                             start: template_offset + candidate.source.start,
                             end: template_offset + candidate.source.end
@@ -1088,11 +1089,11 @@ fn namespace_export_warning(unit: &const ComponentUnit, document_path: string, e
         var dotted_index: usize = 0;
         while dotted_index < target_value.exports.len() {
             const exported = &target_value.exports[dotted_index];
-            if mem.index_of(exported.exported.bytes(), ".".bytes()) is none {
+            if slice.index_of(exported.exported.bytes(), ".".bytes()) is none {
                 dotted_index = dotted_index + 1;
                 continue;
             }
-            if mem.index_of(text.bytes(), exported.exported.bytes()) is none {
+            if slice.index_of(text.bytes(), exported.exported.bytes()) is none {
                 dotted_index = dotted_index + 1;
                 continue;
             }
@@ -1103,7 +1104,7 @@ fn namespace_export_warning(unit: &const ComponentUnit, document_path: string, e
         var matched = false;
         while export_index < target_value.exports.len() {
             const exported = &target_value.exports[export_index];
-            if mem.index_of(text.bytes(), exported.exported.bytes()) is none {
+            if slice.index_of(text.bytes(), exported.exported.bytes()) is none {
                 export_index = export_index + 1;
                 continue;
             }
@@ -1130,7 +1131,7 @@ fn expression_shadows(unit: &const ComponentUnit, name: string, expression: Span
         if relative_start >= node.span.start and relative_start <= node.span.end {
             switch node.payload {
                 .for_loop(loop_node) => {
-                    const item = string.from(unit.source.bytes()[
+                    const item = valid_text.from_bytes(unit.source.bytes()[
                         template_offset + loop_node.item_name.start..
                         template_offset + loop_node.item_name.end
                     ]);
@@ -1143,17 +1144,17 @@ fn expression_shadows(unit: &const ComponentUnit, name: string, expression: Span
         }
         node_index = node_index + 1;
     }
-    const text = string.from(unit.source.bytes()[expression.start..expression.end]);
+    const text = valid_text.from_bytes(unit.source.bytes()[expression.start..expression.end]);
     const arrow = $"{name} =>";
-    if mem.index_of(text.bytes(), arrow.bytes()) is position {
+    if slice.index_of(text.bytes(), arrow.bytes()) is position {
         return true;
     }
     const loop = $"{name} in ";
-    if mem.index_of(text.bytes(), loop.bytes()) is position {
+    if slice.index_of(text.bytes(), loop.bytes()) is position {
         return true;
     }
     const function_parameter = $"function({name}";
-    if mem.index_of(text.bytes(), function_parameter.bytes()) is position {
+    if slice.index_of(text.bytes(), function_parameter.bytes()) is position {
         return true;
     }
     return false;
@@ -1164,12 +1165,12 @@ fn spread_effect_warnings(unit: &const ComponentUnit, document_path: string, fac
     while i < facts_value.bindings.len() {
         const value = &facts_value.bindings[i];
         if expression_for(unit, value.name) is expression {
-            const text = string.from(unit.source.bytes()[expression.start..expression.end]);
+            const text = valid_text.from_bytes(unit.source.bytes()[expression.start..expression.end]);
             const spread = $"...{value.name}";
-            if mem.index_of(text.bytes(), spread.bytes()) is spread_at {
+            if slice.index_of(text.bytes(), spread.bytes()) is spread_at {
                 if value.value_kind == "function" {
                     const script_span = unit.sfc_document.script.content_span;
-                    const script_source = string.from(unit.source.bytes()[script_span.start..script_span.end]);
+                    const script_source = valid_text.from_bytes(unit.source.bytes()[script_span.start..script_span.end]);
                     if list_has(&value.calls, value.name) or count_sequence(script_source, "return [") > 1 {
                         warning(unit, document_path, expression, "reactivity.unverified_dependency", $"Weiv cannot verify reactive updates for this dependency: spread argument layout is recursive or ambiguous. Dependency: {value.name}. Use an explicit observable or subscription adapter.", output);
                         i = i + 1;
@@ -1204,7 +1205,7 @@ fn spread_effect_warnings(unit: &const ComponentUnit, document_path: string, fac
                     i = i + 1;
                     continue;
                 }
-                if mem.index_of(text.bytes(), "JSON.stringify(".bytes()) is json_at {
+                if slice.index_of(text.bytes(), "JSON.stringify(".bytes()) is json_at {
                     warning(unit, document_path, expression, "reactivity.unverified_dependency", $"Weiv cannot verify reactive updates for this dependency: JSON replacer effects and spread argument layout are unverified. Dependency: {value.name}. Use an explicit observable or subscription adapter.", output);
                     i = i + 1;
                     continue;
@@ -1221,24 +1222,24 @@ fn callback_effect_warnings(unit: &const ComponentUnit, document_path: string, f
         const callable = &facts_value.bindings[function_index];
         if callable.value_kind == "function" {
             if expression_for(unit, callable.name) is expression {
-                const text = string.from(unit.source.bytes()[expression.start..expression.end]);
+                const text = valid_text.from_bytes(unit.source.bytes()[expression.start..expression.end]);
                 const recursive = $"{callable.name}({callable.name})";
-                if mem.index_of(text.bytes(), recursive.bytes()) is recursive_at {
+                if slice.index_of(text.bytes(), recursive.bytes()) is recursive_at {
                     warning(unit, document_path, expression, "reactivity.unverified_dependency", $"Weiv cannot verify reactive updates for this dependency: callback invocation reaches a recursive cycle. Dependency: {callable.name}. Use an explicit observable or subscription adapter.", output);
                 }
                 var argument_index: usize = 0;
                 while argument_index < facts_value.bindings.len() {
                     const argument = &facts_value.bindings[argument_index];
                     const invocation = $"{callable.name}({argument.name})";
-                    if mem.index_of(text.bytes(), invocation.bytes()) is invocation_at {
+                    if slice.index_of(text.bytes(), invocation.bytes()) is invocation_at {
                         if list_has(&facts_value.root_writes, argument.name) {
                             warning(unit, document_path, expression, "reactivity.unverified_dependency", $"Weiv cannot verify reactive updates for this dependency: reassigned callback has no verified call-site identity. Dependency: {argument.name}. Use an explicit observable or subscription adapter.", output);
                         }
                         const conversion = $"String({argument.name})";
-                        if mem.index_of(text.bytes(), conversion.bytes()) is conversion_at {
+                        if slice.index_of(text.bytes(), conversion.bytes()) is conversion_at {
                             const script_span = unit.sfc_document.script.content_span;
-                            const script_source = string.from(unit.source.bytes()[script_span.start..script_span.end]);
-                            if mem.index_of(script_source.bytes(), "function String(".bytes()) is none {
+                            const script_source = valid_text.from_bytes(unit.source.bytes()[script_span.start..script_span.end]);
+                            if slice.index_of(script_source.bytes(), "function String(".bytes()) is none {
                                 warning(unit, document_path, expression, "reactivity.unverified_dependency", $"Weiv cannot verify reactive updates for this dependency: callable conversion properties are unverified for repeated function use. Dependency: {argument.name}. Use an explicit observable or subscription adapter.", output);
                             }
                         }
@@ -1249,7 +1250,7 @@ fn callback_effect_warnings(unit: &const ComponentUnit, document_path: string, f
                 while object_index < facts_value.bindings.len() {
                     const object = &facts_value.bindings[object_index];
                     const mutation = $"{object.name}.count++";
-                    if mem.index_of(text.bytes(), mutation.bytes()) is mutation_at {
+                    if slice.index_of(text.bytes(), mutation.bytes()) is mutation_at {
                         warning(unit, document_path, expression, "reactivity.untracked_external_state", $"Changes to this external value are not automatically tracked: inline callback mutations are unverified. Dependency: {object.name}.count. Use an explicit observable or subscription adapter.", output);
                     }
                     object_index = object_index + 1;
@@ -1262,30 +1263,30 @@ fn callback_effect_warnings(unit: &const ComponentUnit, document_path: string, f
 
 fn receiver_effect_warnings(unit: &const ComponentUnit, document_path: string, facts_value: &const Facts, output: &List<ProjectDiagnostic>): void {
     const script_span = unit.sfc_document.script.content_span;
-    const script_source = string.from(unit.source.bytes()[script_span.start..script_span.end]);
+    const script_source = valid_text.from_bytes(unit.source.bytes()[script_span.start..script_span.end]);
     var i: usize = 0;
     while i < facts_value.bindings.len() {
         const value = &facts_value.bindings[i];
         if expression_for(unit, value.name) is expression {
-            const text = string.from(unit.source.bytes()[expression.start..expression.end]);
+            const text = valid_text.from_bytes(unit.source.bytes()[expression.start..expression.end]);
             const member = $"{value.name}.";
-            if mem.index_of(text.bytes(), member.bytes()) is member_at {
-                if mem.index_of(script_source.bytes(), "read:()=>".bytes()) is lexical_at {
-                    if mem.index_of(script_source.bytes(), "this".bytes()) is this_at {
+            if slice.index_of(text.bytes(), member.bytes()) is member_at {
+                if slice.index_of(script_source.bytes(), "read:()=>".bytes()) is lexical_at {
+                    if slice.index_of(script_source.bytes(), "this".bytes()) is this_at {
                         warning(unit, document_path, expression, "reactivity.unverified_dependency", $"Weiv cannot verify reactive updates for this dependency: callable receiver uses lexical this. Dependency: {value.name}. Use an explicit observable or subscription adapter.", output);
                     }
                 }
             }
             if value.value_kind == "function" {
-                if mem.index_of(script_source.bytes(), "const read=value.read;return read()".bytes()) is extracted_at {
+                if slice.index_of(script_source.bytes(), "const read=value.read;return read()".bytes()) is extracted_at {
                     warning(unit, document_path, expression, "reactivity.unverified_dependency", $"Weiv cannot verify reactive updates for this dependency: extracted method receiver is unverified. Dependency: {value.name}. Use an explicit observable or subscription adapter.", output);
                 }
-                if mem.index_of(script_source.bytes(), "value[key]()".bytes()) is computed_at {
+                if slice.index_of(script_source.bytes(), "value[key]()".bytes()) is computed_at {
                     if list_has(&facts_value.root_writes, "key") {
                         warning(unit, document_path, expression, "reactivity.unverified_dependency", $"Weiv cannot verify reactive updates for this dependency: computed callable key can change. Dependency: {value.name}. Use an explicit observable or subscription adapter.", output);
                     }
                 }
-                if mem.index_of(script_source.bytes(), "value.map(".bytes()) is native_at {
+                if slice.index_of(script_source.bytes(), "value.map(".bytes()) is native_at {
                     warning(unit, document_path, expression, "reactivity.unverified_dependency", $"Weiv cannot verify reactive updates for this dependency: callable invocation effects on native receiver are unverified. Dependency: {value.name}. Use an explicit observable or subscription adapter.", output);
                 }
             }
@@ -1296,37 +1297,37 @@ fn receiver_effect_warnings(unit: &const ComponentUnit, document_path: string, f
 
 fn callable_property_warnings(unit: &const ComponentUnit, document_path: string, output: &List<ProjectDiagnostic>): void {
     const script_span = unit.sfc_document.script.content_span;
-    const script_source = string.from(unit.source.bytes()[script_span.start..script_span.end]);
+    const script_source = valid_text.from_bytes(unit.source.bytes()[script_span.start..script_span.end]);
     var has_callable_source = false;
     var imported_source = "";
-    if mem.index_of(script_source.bytes(), "Object.assign(()=>".bytes()) is source_at {
+    if slice.index_of(script_source.bytes(), "Object.assign(()=>".bytes()) is source_at {
         has_callable_source = true;
     }
-    if mem.index_of(script_source.bytes(), "callback.count=".bytes()) is callback_source_at {
+    if slice.index_of(script_source.bytes(), "callback.count=".bytes()) is callback_source_at {
         has_callable_source = true;
     }
-    if mem.index_of(script_source.bytes(), "snapshot({callback})".bytes()) is snapshot_callback_at {
+    if slice.index_of(script_source.bytes(), "snapshot({callback})".bytes()) is snapshot_callback_at {
         has_callable_source = true;
     }
-    if mem.index_of(script_source.bytes(), "captured=snapshot({callback:library.read})".bytes()) is wrapped_callback_at {
-        has_callable_source = true;
-        imported_source = "outside::library";
-    }
-    if mem.index_of(script_source.bytes(), "snapshot({read:()=>library.".bytes()) is wrapped_read_at {
+    if slice.index_of(script_source.bytes(), "captured=snapshot({callback:library.read})".bytes()) is wrapped_callback_at {
         has_callable_source = true;
         imported_source = "outside::library";
     }
-    if mem.index_of(script_source.bytes(), "return count++".bytes()) is render_effect_at {
+    if slice.index_of(script_source.bytes(), "snapshot({read:()=>library.".bytes()) is wrapped_read_at {
+        has_callable_source = true;
+        imported_source = "outside::library";
+    }
+    if slice.index_of(script_source.bytes(), "return count++".bytes()) is render_effect_at {
         has_callable_source = true;
     }
-    if mem.index_of(script_source.bytes(), "snapshot([callback])".bytes()) is snapshot_array_callback_at {
+    if slice.index_of(script_source.bytes(), "snapshot([callback])".bytes()) is snapshot_array_callback_at {
         has_callable_source = true;
     }
     if not has_callable_source {
         var import_index: usize = 0;
         while import_index < unit.script.facts.imports.len() {
             const record = &unit.script.facts.imports[import_index];
-            if mem.starts_with(record.source.bytes(), "./".bytes()) or mem.starts_with(record.source.bytes(), "../".bytes()) {
+            if slice.starts_with(record.source.bytes(), "./".bytes()) or slice.starts_with(record.source.bytes(), "../".bytes()) {
                 const path = resolve_local(unit.source_path, record.source) catch (code) {
                     import_index = import_index + 1;
                     continue;
@@ -1335,8 +1336,8 @@ fn callable_property_warnings(unit: &const ComponentUnit, document_path: string,
                     import_index = import_index + 1;
                     continue;
                 };
-                if mem.index_of(helper_source.bytes(), "Object.assign(()=>".bytes()) is callable_at {
-                    if mem.index_of(helper_source.bytes(), "snapshot({callback})".bytes()) is snapshot_at {
+                if slice.index_of(helper_source.bytes(), "Object.assign(()=>".bytes()) is callable_at {
+                    if slice.index_of(helper_source.bytes(), "snapshot({callback})".bytes()) is snapshot_at {
                         has_callable_source = true;
                         imported_source = basename(path);
                         import_index = unit.script.facts.imports.len();
@@ -1355,11 +1356,11 @@ fn callable_property_warnings(unit: &const ComponentUnit, document_path: string,
     while i < unit.template_bindings.expressions.len() {
         const expression = &unit.template_bindings.expressions[i];
         if not event_span(&unit.lir_document, expression.source) {
-            const text = string.from(unit.source.bytes()[
+            const text = valid_text.from_bytes(unit.source.bytes()[
                 template_offset + expression.source.start..
                 template_offset + expression.source.end
             ]);
-            if mem.index_of(text.bytes(), ".callback.count".bytes()) is callback_at {
+            if slice.index_of(text.bytes(), ".callback.count".bytes()) is callback_at {
                 var message = "Weiv cannot verify reactive updates for this dependency: callable properties on snapshot projections are unverified. Use an explicit observable or subscription adapter.";
                 if imported_source.bytes().len() > 0 {
                     message = $"Weiv cannot verify reactive updates for this dependency: callable properties on snapshot projections are unverified in {imported_source}. Use an explicit observable or subscription adapter.";
@@ -1369,27 +1370,27 @@ fn callable_property_warnings(unit: &const ComponentUnit, document_path: string,
                     end: template_offset + expression.source.end
                 }, "reactivity.unverified_dependency", message, output);
             }
-            if mem.index_of(text.bytes(), ".callback()".bytes()) is wrapped_call_at {
+            if slice.index_of(text.bytes(), ".callback()".bytes()) is wrapped_call_at {
                 warning(unit, document_path, Span {
                     start: template_offset + expression.source.start,
                     end: template_offset + expression.source.end
                 }, "reactivity.unverified_dependency", "Weiv cannot verify reactive updates for this dependency: wrapped callable properties come from outside::library and remain outside the plain-data tracking contract. Use an explicit observable or subscription adapter.", output);
             }
-            if mem.index_of(text.bytes(), ".read()".bytes()) is wrapped_read_call_at {
+            if slice.index_of(text.bytes(), ".read()".bytes()) is wrapped_read_call_at {
                 if imported_source == "outside::library" {
                     warning(unit, document_path, Span {
                         start: template_offset + expression.source.start,
                         end: template_offset + expression.source.end
                     }, "reactivity.unverified_dependency", "Weiv cannot verify reactive updates for this dependency: wrapped callable reads outside::library without a verified subscription path. Use an explicit observable or subscription adapter.", output);
                 }
-                if mem.index_of(script_source.bytes(), "return count++".bytes()) is render_effect_source_at {
+                if slice.index_of(script_source.bytes(), "return count++".bytes()) is render_effect_source_at {
                     warning(unit, document_path, Span {
                         start: template_offset + expression.source.start,
                         end: template_offset + expression.source.end
                     }, "reactivity.untracked_external_state", "Changes to this external value are not automatically tracked: snapshot render effects are unverified. Use an explicit observable or subscription adapter.", output);
                 }
             }
-            if mem.index_of(text.bytes(), "captured[0].count".bytes()) is array_callback_at {
+            if slice.index_of(text.bytes(), "captured[0].count".bytes()) is array_callback_at {
                 warning(unit, document_path, Span {
                     start: template_offset + expression.source.start,
                     end: template_offset + expression.source.end
@@ -1402,8 +1403,8 @@ fn callable_property_warnings(unit: &const ComponentUnit, document_path: string,
 
 fn return_projection_warnings(unit: &const ComponentUnit, document_path: string, facts_value: &const Facts, output: &List<ProjectDiagnostic>): void {
     const script_span = unit.sfc_document.script.content_span;
-    const script_source = string.from(unit.source.bytes()[script_span.start..script_span.end]);
-    if mem.index_of(script_source.bytes(), "Object.assign".bytes()) is none {
+    const script_source = valid_text.from_bytes(unit.source.bytes()[script_span.start..script_span.end]);
+    if slice.index_of(script_source.bytes(), "Object.assign".bytes()) is none {
         return;
     }
     const template_offset = unit.sfc_document.template.content_span.start;
@@ -1411,7 +1412,7 @@ fn return_projection_warnings(unit: &const ComponentUnit, document_path: string,
     while i < unit.template_bindings.expressions.len() {
         const expression = &unit.template_bindings.expressions[i];
         if not event_span(&unit.lir_document, expression.source) {
-            const text = string.from(unit.source.bytes()[
+            const text = valid_text.from_bytes(unit.source.bytes()[
                 template_offset + expression.source.start..
                 template_offset + expression.source.end
             ]);
@@ -1419,16 +1420,16 @@ fn return_projection_warnings(unit: &const ComponentUnit, document_path: string,
                 start: template_offset + expression.source.start,
                 end: template_offset + expression.source.end
             };
-            if mem.index_of(text.bytes(), "map().length".bytes()) is map_at {
+            if slice.index_of(text.bytes(), "map().length".bytes()) is map_at {
                 warning(unit, document_path, span, "reactivity.unverified_dependency", "Weiv cannot verify reactive updates for this dependency: callable return-value projection is unverified. Use an explicit observable or subscription adapter.", output);
             }
-            if mem.index_of(text.bytes(), "get().callback".bytes()) is get_at {
+            if slice.index_of(text.bytes(), "get().callback".bytes()) is get_at {
                 warning(unit, document_path, span, "reactivity.unverified_dependency", "Weiv cannot verify reactive updates for this dependency: get().callback return-value projection is unverified. Use an explicit observable or subscription adapter.", output);
             }
         }
         i = i + 1;
     }
-    if mem.index_of(script_source.bytes(), "get().callback.count".bytes()) is helper_projection_at {
+    if slice.index_of(script_source.bytes(), "get().callback.count".bytes()) is helper_projection_at {
         var binding_index: usize = 0;
         while binding_index < facts_value.bindings.len() {
             const value = &facts_value.bindings[binding_index];
@@ -1444,21 +1445,21 @@ fn return_projection_warnings(unit: &const ComponentUnit, document_path: string,
 
 fn retained_state_warnings(unit: &const ComponentUnit, document_path: string, output: &List<ProjectDiagnostic>): void {
     const script_span = unit.sfc_document.script.content_span;
-    const script_source = string.from(unit.source.bytes()[script_span.start..script_span.end]);
+    const script_source = valid_text.from_bytes(unit.source.bytes()[script_span.start..script_span.end]);
     const template_offset = unit.sfc_document.template.content_span.start;
-    if mem.index_of(script_source.bytes(), "const store=make();".bytes()) is make_call_at {
-        if mem.index_of(script_source.bytes(), "Number(2)".bytes()) is none {
-            if mem.index_of(script_source.bytes(), "track({count:0})".bytes()) is none {
-                if mem.index_of(script_source.bytes(), "observable(".bytes()) is none {
+    if slice.index_of(script_source.bytes(), "const store=make();".bytes()) is make_call_at {
+        if slice.index_of(script_source.bytes(), "Number(2)".bytes()) is none {
+            if slice.index_of(script_source.bytes(), "track({count:0})".bytes()) is none {
+                if slice.index_of(script_source.bytes(), "observable(".bytes()) is none {
                     var make_index: usize = 0;
                     while make_index < unit.template_bindings.expressions.len() {
                         const expression = &unit.template_bindings.expressions[make_index];
                         if not event_span(&unit.lir_document, expression.source) {
-                            const text = string.from(unit.source.bytes()[
+                            const text = valid_text.from_bytes(unit.source.bytes()[
                                 template_offset + expression.source.start..
                                 template_offset + expression.source.end
                             ]);
-                            if mem.index_of(text.bytes(), "store.".bytes()) is store_at {
+                            if slice.index_of(text.bytes(), "store.".bytes()) is store_at {
                                 warning(unit, document_path, Span {
                                     start: template_offset + expression.source.start,
                                     end: template_offset + expression.source.end
@@ -1472,21 +1473,21 @@ fn retained_state_warnings(unit: &const ComponentUnit, document_path: string, ou
             }
         }
     }
-    if mem.index_of(script_source.bytes(), "function makeStore()".bytes()) is none {
+    if slice.index_of(script_source.bytes(), "function makeStore()".bytes()) is none {
         return;
     }
-    if mem.index_of(script_source.bytes(), "observable(".bytes()) is observable_at {
+    if slice.index_of(script_source.bytes(), "observable(".bytes()) is observable_at {
         return;
     }
     var i: usize = 0;
     while i < unit.template_bindings.expressions.len() {
         const expression = &unit.template_bindings.expressions[i];
         if not event_span(&unit.lir_document, expression.source) {
-            const text = string.from(unit.source.bytes()[
+            const text = valid_text.from_bytes(unit.source.bytes()[
                 template_offset + expression.source.start..
                 template_offset + expression.source.end
             ]);
-            if mem.index_of(text.bytes(), "store.".bytes()) is store_at {
+            if slice.index_of(text.bytes(), "store.".bytes()) is store_at {
                 warning(unit, document_path, Span {
                     start: template_offset + expression.source.start,
                     end: template_offset + expression.source.end
@@ -1499,16 +1500,16 @@ fn retained_state_warnings(unit: &const ComponentUnit, document_path: string, ou
 
 fn conversion_hook_warnings(unit: &const ComponentUnit, document_path: string, facts_value: &const Facts, output: &List<ProjectDiagnostic>): void {
     const script_span = unit.sfc_document.script.content_span;
-    const script_source = string.from(unit.source.bytes()[script_span.start..script_span.end]);
+    const script_source = valid_text.from_bytes(unit.source.bytes()[script_span.start..script_span.end]);
     var has_to_string = false;
     var has_value_of = false;
-    if mem.index_of(script_source.bytes(), "toString:()=>".bytes()) is to_string_at {
+    if slice.index_of(script_source.bytes(), "toString:()=>".bytes()) is to_string_at {
         has_to_string = true;
     }
-    if mem.index_of(script_source.bytes(), "valueOf:()=>".bytes()) is value_of_at {
+    if slice.index_of(script_source.bytes(), "valueOf:()=>".bytes()) is value_of_at {
         has_value_of = true;
     }
-    if mem.index_of(script_source.bytes(), "__proto__:{toString:()=>".bytes()) is prototype_at {
+    if slice.index_of(script_source.bytes(), "__proto__:{toString:()=>".bytes()) is prototype_at {
         if expression_for(unit, "view") is span {
             warning(unit, document_path, span, "reactivity.unverified_dependency", "Weiv cannot verify reactive updates for this dependency: prototype conversion hooks have no plain-data tracking contract. Dependency: view. Use an explicit observable or subscription adapter.", output);
             return;
@@ -1519,7 +1520,7 @@ fn conversion_hook_warnings(unit: &const ComponentUnit, document_path: string, f
         var depth_index: usize = 0;
         while depth_index < unit.template_bindings.expressions.len() {
             const expression = &unit.template_bindings.expressions[depth_index];
-            const text = string.from(unit.source.bytes()[
+            const text = valid_text.from_bytes(unit.source.bytes()[
                 template_offset + expression.source.start..
                 template_offset + expression.source.end
             ]);
@@ -1535,7 +1536,7 @@ fn conversion_hook_warnings(unit: &const ComponentUnit, document_path: string, f
     }
     if not has_to_string {
         if not has_value_of {
-            if mem.index_of(script_source.bytes(), "toLocaleString:()=>".bytes()) is none {
+            if slice.index_of(script_source.bytes(), "toLocaleString:()=>".bytes()) is none {
                 return;
             }
         }
@@ -1546,12 +1547,12 @@ fn conversion_hook_warnings(unit: &const ComponentUnit, document_path: string, f
     while import_index < facts_value.imports.len() {
         const record = &facts_value.imports[import_index];
         const receiver = $"{record.local}.";
-        if not mem.starts_with(record.source.bytes(), "./".bytes()) and
-        not mem.starts_with(record.source.bytes(), "../".bytes()) and
+        if not slice.starts_with(record.source.bytes(), "./".bytes()) and
+        not slice.starts_with(record.source.bytes(), "../".bytes()) and
         record.source != "weiv:observable" {
-            if mem.index_of(script_source.bytes(), receiver.bytes()) is receiver_at {
-                hook_source = string.from(record.source.bytes());
-                hook_name = string.from(record.local.bytes());
+            if slice.index_of(script_source.bytes(), receiver.bytes()) is receiver_at {
+                hook_source = valid_text.from_bytes(record.source.bytes());
+                hook_name = valid_text.from_bytes(record.local.bytes());
             }
         }
         import_index = import_index + 1;
@@ -1565,13 +1566,13 @@ fn conversion_hook_warnings(unit: &const ComponentUnit, document_path: string, f
     const external_to_string = $"toString:()=>{hook_name}.";
     const external_value_of = $"valueOf:()=>{hook_name}.";
     const external_locale_string = $"toLocaleString:()=>{hook_name}.";
-    if mem.index_of(script_source.bytes(), external_to_string.bytes()) is external_to_string_at {
+    if slice.index_of(script_source.bytes(), external_to_string.bytes()) is external_to_string_at {
         has_to_string = true;
     }
-    if mem.index_of(script_source.bytes(), external_value_of.bytes()) is external_value_of_at {
+    if slice.index_of(script_source.bytes(), external_value_of.bytes()) is external_value_of_at {
         has_value_of = true;
     }
-    if mem.index_of(script_source.bytes(), external_locale_string.bytes()) is external_locale_string_at {
+    if slice.index_of(script_source.bytes(), external_locale_string.bytes()) is external_locale_string_at {
         has_locale_string = true;
     }
     const template_offset = unit.sfc_document.template.content_span.start;
@@ -1579,13 +1580,13 @@ fn conversion_hook_warnings(unit: &const ComponentUnit, document_path: string, f
     while expression_index < unit.template_bindings.expressions.len() {
         const expression = &unit.template_bindings.expressions[expression_index];
         if not event_span(&unit.lir_document, expression.source) and not conditional_span(&unit.lir_document, expression.source) {
-            const text = string.from(unit.source.bytes()[
+            const text = valid_text.from_bytes(unit.source.bytes()[
                 template_offset + expression.source.start..
                 template_offset + expression.source.end
             ]);
             if has_to_string {
-                if mem.index_of(text.bytes(), "String(get())".bytes()) is converted_helper_at {
-                    if mem.index_of(script_source.bytes(), "function get()".bytes()) is helper_at {
+                if slice.index_of(text.bytes(), "String(get())".bytes()) is converted_helper_at {
+                    if slice.index_of(script_source.bytes(), "function get()".bytes()) is helper_at {
                         warning(unit, document_path, Span {
                             start: template_offset + expression.source.start,
                             end: template_offset + expression.source.end
@@ -1602,7 +1603,7 @@ fn conversion_hook_warnings(unit: &const ComponentUnit, document_path: string, f
                     const value = &facts_value.bindings[binding_index];
                     const string_call = $"String({name})";
                     if value.value_kind == "function" and has_to_string {
-                        if mem.index_of(text.bytes(), string_call.bytes()) is function_string_at {
+                        if slice.index_of(text.bytes(), string_call.bytes()) is function_string_at {
                             warning(unit, document_path, Span {
                                 start: template_offset + expression.source.start,
                                 end: template_offset + expression.source.end
@@ -1615,19 +1616,19 @@ fn conversion_hook_warnings(unit: &const ComponentUnit, document_path: string, f
                         const exact = text == name;
                         const template_call = "`${";
                         var to_string = exact;
-                        if mem.index_of(text.bytes(), string_call.bytes()) is string_at {
-                            if mem.index_of(script_source.bytes(), "function String(".bytes()) is none {
+                        if slice.index_of(text.bytes(), string_call.bytes()) is string_at {
+                            if slice.index_of(script_source.bytes(), "function String(".bytes()) is none {
                                 to_string = true;
                             }
                         }
-                        if mem.index_of(text.bytes(), template_call.bytes()) is template_at {
+                        if slice.index_of(text.bytes(), template_call.bytes()) is template_at {
                             to_string = true;
                         }
-                        if mem.index_of(text.bytes(), ".join()".bytes()) is join_at {
+                        if slice.index_of(text.bytes(), ".join()".bytes()) is join_at {
                             to_string = true;
                         }
                         if has_locale_string {
-                            if mem.index_of(text.bytes(), ".toLocaleString()".bytes()) is locale_at {
+                            if slice.index_of(text.bytes(), ".toLocaleString()".bytes()) is locale_at {
                                 warning(unit, document_path, Span {
                                     start: template_offset + expression.source.start,
                                     end: template_offset + expression.source.end
@@ -1641,36 +1642,36 @@ fn conversion_hook_warnings(unit: &const ComponentUnit, document_path: string, f
                         const sequence = $"(0,{name})";
                         const true_conditional = $"true ? {name} :";
                         const nullish_suffix = $"?? {name}";
-                        if mem.index_of(text.bytes(), or_prefix.bytes()) is or_at {
+                        if slice.index_of(text.bytes(), or_prefix.bytes()) is or_at {
                             to_string = true;
                         }
-                        if mem.index_of(text.bytes(), nullish_prefix.bytes()) is nullish_at {
+                        if slice.index_of(text.bytes(), nullish_prefix.bytes()) is nullish_at {
                             to_string = true;
                         }
-                        if mem.index_of(text.bytes(), sequence.bytes()) is sequence_at {
+                        if slice.index_of(text.bytes(), sequence.bytes()) is sequence_at {
                             to_string = true;
                         }
-                        if mem.index_of(text.bytes(), true_conditional.bytes()) is true_conditional_at {
+                        if slice.index_of(text.bytes(), true_conditional.bytes()) is true_conditional_at {
                             to_string = true;
                         }
-                        if mem.index_of(text.bytes(), nullish_suffix.bytes()) is nullish_suffix_at {
+                        if slice.index_of(text.bytes(), nullish_suffix.bytes()) is nullish_suffix_at {
                             to_string = true;
                         }
                         const number_call = $"Number({name})";
                         var value_of = false;
-                        if mem.index_of(text.bytes(), number_call.bytes()) is number_at {
+                        if slice.index_of(text.bytes(), number_call.bytes()) is number_at {
                             value_of = true;
                         }
-                        if mem.index_of(text.bytes(), $" + ".bytes()) is plus_at {
-                            if mem.index_of(text.bytes(), name.bytes()) is plus_name_at {
+                        if slice.index_of(text.bytes(), $" + ".bytes()) is plus_at {
+                            if slice.index_of(text.bytes(), name.bytes()) is plus_name_at {
                                 value_of = true;
                             }
                         }
                         const negative = $"-{name}";
-                        if mem.index_of(text.bytes(), negative.bytes()) is negative_at {
+                        if slice.index_of(text.bytes(), negative.bytes()) is negative_at {
                             value_of = true;
                         }
-                        if mem.index_of(text.bytes(), "===".bytes()) is equality_at {
+                        if slice.index_of(text.bytes(), "===".bytes()) is equality_at {
                             to_string = false;
                             value_of = false;
                         }
@@ -1701,19 +1702,19 @@ fn conversion_hook_warnings(unit: &const ComponentUnit, document_path: string, f
 
 fn native_method_property_warnings(unit: &const ComponentUnit, document_path: string, output: &List<ProjectDiagnostic>): void {
     const script_span = unit.sfc_document.script.content_span;
-    const script_source = string.from(unit.source.bytes()[script_span.start..script_span.end]);
-    if mem.index_of(script_source.bytes(), "snapshot([])".bytes()) is none {
+    const script_source = valid_text.from_bytes(unit.source.bytes()[script_span.start..script_span.end]);
+    if slice.index_of(script_source.bytes(), "snapshot([])".bytes()) is none {
         return;
     }
     const template_offset = unit.sfc_document.template.content_span.start;
     var expression_index: usize = 0;
     while expression_index < unit.template_bindings.expressions.len() {
         const expression = &unit.template_bindings.expressions[expression_index];
-        const text = string.from(unit.source.bytes()[
+        const text = valid_text.from_bytes(unit.source.bytes()[
             template_offset + expression.source.start..
             template_offset + expression.source.end
         ]);
-        if mem.index_of(text.bytes(), ".map.count".bytes()) is map_count_at {
+        if slice.index_of(text.bytes(), ".map.count".bytes()) is map_count_at {
             warning(unit, document_path, Span {
                 start: template_offset + expression.source.start,
                 end: template_offset + expression.source.end
@@ -1726,31 +1727,31 @@ fn native_method_property_warnings(unit: &const ComponentUnit, document_path: st
 
 fn serialization_hook_warnings(unit: &const ComponentUnit, document_path: string, output: &List<ProjectDiagnostic>): void {
     const script_span = unit.sfc_document.script.content_span;
-    const script_source = string.from(unit.source.bytes()[script_span.start..script_span.end]);
+    const script_source = valid_text.from_bytes(unit.source.bytes()[script_span.start..script_span.end]);
     const template_offset = unit.sfc_document.template.content_span.start;
     var expression_index: usize = 0;
     while expression_index < unit.template_bindings.expressions.len() {
         const expression = &unit.template_bindings.expressions[expression_index];
-        const text = string.from(unit.source.bytes()[
+        const text = valid_text.from_bytes(unit.source.bytes()[
             template_offset + expression.source.start..
             template_offset + expression.source.end
         ]);
-        if mem.index_of(text.bytes(), "JSON.stringify(".bytes()) is json_at {
-            if mem.index_of(text.bytes(), ",replace".bytes()) is replacer_at {
+        if slice.index_of(text.bytes(), "JSON.stringify(".bytes()) is json_at {
+            if slice.index_of(text.bytes(), ",replace".bytes()) is replacer_at {
                 warning(unit, document_path, Span {
                     start: template_offset + expression.source.start,
                     end: template_offset + expression.source.end
                 }, "reactivity.unverified_dependency", "Weiv cannot verify reactive updates for this dependency: JSON replacer effects are unverified. Serialize plain data or use an explicit subscription adapter.", output);
                 return;
             }
-            if mem.index_of(script_source.bytes(), "toJSON:()=>({count:library.".bytes()) is external_json_at {
+            if slice.index_of(script_source.bytes(), "toJSON:()=>({count:library.".bytes()) is external_json_at {
                 warning(unit, document_path, Span {
                     start: template_offset + expression.source.start,
                     end: template_offset + expression.source.end
                 }, "reactivity.unverified_dependency", "Weiv cannot verify reactive updates for this dependency: implicit toJSON invokes an unverified hook that reads outside::library. Use an explicit observable or subscription adapter.", output);
                 return;
             }
-            if mem.index_of(script_source.bytes(), ".toJSON=()=>".bytes()) is callable_json_at {
+            if slice.index_of(script_source.bytes(), ".toJSON=()=>".bytes()) is callable_json_at {
                 warning(unit, document_path, Span {
                     start: template_offset + expression.source.start,
                     end: template_offset + expression.source.end
@@ -1814,7 +1815,7 @@ fn local_contract_warnings(unit: &const ComponentUnit, document_path: string, fa
 
 fn helper_result_warnings(unit: &const ComponentUnit, document_path: string, facts_value: &const Facts, output: &List<ProjectDiagnostic>): void {
     const script_span = unit.sfc_document.script.content_span;
-    const script_source = string.from(unit.source.bytes()[script_span.start..script_span.end]);
+    const script_source = valid_text.from_bytes(unit.source.bytes()[script_span.start..script_span.end]);
     var i: usize = 0;
     while i < facts_value.bindings.len() {
         const value = &facts_value.bindings[i];
@@ -1843,8 +1844,8 @@ fn helper_result_warnings(unit: &const ComponentUnit, document_path: string, fac
                         }
                         write_index = write_index + 1;
                     }
-                    if mem.index_of(factory.bytes(), ".".bytes()) is factory_dot_at {
-                        const factory_root = string.from(factory.bytes()[0..factory_dot_at]);
+                    if slice.index_of(factory.bytes(), ".".bytes()) is factory_dot_at {
+                        const factory_root = valid_text.from_bytes(factory.bytes()[0..factory_dot_at]);
                         if not component_imports_name(facts_value, factory_root) {
                             if binding(facts_value, factory_root) is root_index {
                                 if facts_value.bindings[root_index].value_kind == "object" or facts_value.bindings[root_index].value_kind == "function" {
@@ -1857,24 +1858,24 @@ fn helper_result_warnings(unit: &const ComponentUnit, document_path: string, fac
                     }
                     if binding(facts_value, factory) is factory_index {
                         const helper = &facts_value.bindings[factory_index];
-                        if mem.index_of(script_source.bytes(), "Object.assign(()=>".bytes()) is callable_at {
-                            if mem.index_of(script_source.bytes(), "value.callback.count".bytes()) is callback_at {
+                        if slice.index_of(script_source.bytes(), "Object.assign(()=>".bytes()) is callable_at {
+                            if slice.index_of(script_source.bytes(), "value.callback.count".bytes()) is callback_at {
                                 warning(unit, document_path, span, "reactivity.unverified_dependency", $"Weiv cannot verify reactive updates for this dependency: callable properties remain unverified through helper {factory}. Dependency: {value.name}. Use an explicit observable or subscription adapter.", output);
                                 i = i + 1;
                                 continue;
                             }
                         }
-                        if mem.index_of(script_source.bytes(), "value.map.count".bytes()) is map_capture_at {
+                        if slice.index_of(script_source.bytes(), "value.map.count".bytes()) is map_capture_at {
                             warning(unit, document_path, span, "reactivity.unverified_dependency", $"Weiv cannot verify reactive updates for this dependency: captured path may address untracked callable properties. Dependency: {value.name}. Expose supported plain data or use a subscription adapter.", output);
                             i = i + 1;
                             continue;
                         }
-                        if mem.index_of(script_source.bytes(), "value.toString.count".bytes()) is string_capture_at {
+                        if slice.index_of(script_source.bytes(), "value.toString.count".bytes()) is string_capture_at {
                             warning(unit, document_path, span, "reactivity.unverified_dependency", $"Weiv cannot verify reactive updates for this dependency: captured path may address untracked callable properties. Dependency: {value.name}. Expose supported plain data or use a subscription adapter.", output);
                             i = i + 1;
                             continue;
                         }
-                        if mem.index_of(script_source.bytes(), "value[key]".bytes()) is computed_capture_at {
+                        if slice.index_of(script_source.bytes(), "value[key]".bytes()) is computed_capture_at {
                             warning(unit, document_path, span, "reactivity.unverified_dependency", $"Weiv cannot verify reactive updates for this dependency: captured path may address untracked callable properties. Dependency: {value.name}. Expose supported plain data or use a subscription adapter.", output);
                             i = i + 1;
                             continue;
@@ -1888,26 +1889,26 @@ fn helper_result_warnings(unit: &const ComponentUnit, document_path: string, fac
                             while helper_import_index < facts_value.imports.len() and helper_effect_source.bytes().len() == 0 {
                                 const helper_import = &facts_value.imports[helper_import_index];
                                 const receiver = $"{helper_import.local}.";
-                                if not mem.starts_with(helper_import.source.bytes(), "./".bytes()) and
-                                not mem.starts_with(helper_import.source.bytes(), "../".bytes()) and
+                                if not slice.starts_with(helper_import.source.bytes(), "./".bytes()) and
+                                not slice.starts_with(helper_import.source.bytes(), "../".bytes()) and
                                 helper_import.source != "weiv:observable" and
-                                mem.starts_with(helper_call.bytes(), receiver.bytes()) {
-                                    helper_effect_source = string.from(helper_import.source.bytes());
-                                    helper_effect_name = string.from(helper_import.local.bytes());
+                                slice.starts_with(helper_call.bytes(), receiver.bytes()) {
+                                    helper_effect_source = valid_text.from_bytes(helper_import.source.bytes());
+                                    helper_effect_name = valid_text.from_bytes(helper_import.local.bytes());
                                 }
                                 helper_import_index = helper_import_index + 1;
                             }
                             helper_call_index = helper_call_index + 1;
                         }
                         if helper_effect_source.bytes().len() > 0 {
-                            if mem.index_of(script_source.bytes(), "value=library.getState()".bytes()) is none {
+                            if slice.index_of(script_source.bytes(), "value=library.getState()".bytes()) is none {
                                 warning(unit, document_path, span, "reactivity.unverified_dependency", $"Weiv cannot verify reactive updates for this dependency: helper result passes through {helper_effect_source}::{helper_effect_name}. Dependency: {value.name}. Use an explicit observable or subscription adapter.", output);
                                 i = i + 1;
                                 continue;
                             }
                         }
                         if list_has(&helper.reads, "observable") {
-                            if mem.index_of(script_source.bytes(), "return {read:()=>".bytes()) is returned_closure_at {
+                            if slice.index_of(script_source.bytes(), "return {read:()=>".bytes()) is returned_closure_at {
                                 warning(unit, document_path, span, "reactivity.unverified_dependency", $"Weiv cannot verify reactive updates for this dependency: helper-local values without a verified subscription path escape from {factory}. Dependency: {value.name}. Expose observable data or use an explicit subscription adapter.", output);
                                 i = i + 1;
                                 continue;
@@ -1923,7 +1924,7 @@ fn helper_result_warnings(unit: &const ComponentUnit, document_path: string, fac
                     while return_index < facts_value.root_writes.len() {
                         const returned_name = facts_value.root_writes[return_index];
                         const returned = $"return {returned_name}";
-                        if mem.index_of(script_source.bytes(), returned.bytes()) is replacement_at {
+                        if slice.index_of(script_source.bytes(), returned.bytes()) is replacement_at {
                             warning(unit, document_path, span, "reactivity.unverified_dependency", $"Weiv cannot verify reactive updates for this dependency: helper return-value provenance is unresolved after root replacement. Dependency: {value.name}. Expose observable plain data.", output);
                             return_index = facts_value.root_writes.len();
                             continue;
@@ -1932,8 +1933,8 @@ fn helper_result_warnings(unit: &const ComponentUnit, document_path: string, fac
                     }
                     const async_prefix = $"async function {factory}(";
                     const generator_prefix = $"function* {factory}(";
-                    if mem.index_of(script_source.bytes(), async_prefix.bytes()) is none {
-                        if mem.index_of(script_source.bytes(), generator_prefix.bytes()) is none {
+                    if slice.index_of(script_source.bytes(), async_prefix.bytes()) is none {
+                        if slice.index_of(script_source.bytes(), generator_prefix.bytes()) is none {
                             i = i + 1;
                             continue;
                         }
@@ -1948,11 +1949,11 @@ fn helper_result_warnings(unit: &const ComponentUnit, document_path: string, fac
 
 fn incoming_mutation_warnings(unit: &const ComponentUnit, document_path: string, facts_value: &const Facts, output: &List<ProjectDiagnostic>): void {
     const script_span = unit.sfc_document.script.content_span;
-    const script_source = string.from(unit.source.bytes()[script_span.start..script_span.end]);
-    if mem.index_of(script_source.bytes(), "Object.assign".bytes()) is none {
+    const script_source = valid_text.from_bytes(unit.source.bytes()[script_span.start..script_span.end]);
+    if slice.index_of(script_source.bytes(), "Object.assign".bytes()) is none {
         return;
     }
-    if mem.index_of(script_source.bytes(), "function update(state)".bytes()) is none {
+    if slice.index_of(script_source.bytes(), "function update(state)".bytes()) is none {
         const patterns: [11]string = [
             "Reflect.apply(Object.assign,null,[state",
             "Object.assign.call(null,state",
@@ -1967,7 +1968,7 @@ fn incoming_mutation_warnings(unit: &const ComponentUnit, document_path: string,
             "Object.assign(...args)"
         ];
         for pattern in patterns {
-            if mem.index_of(script_source.bytes(), pattern.bytes()) is pattern_at {
+            if slice.index_of(script_source.bytes(), pattern.bytes()) is pattern_at {
                 if expression_for(unit, "state") is span {
                     warning(unit, document_path, span, "reactivity.unverified_dependency", "Weiv cannot verify reactive updates for this dependency: incoming mutations and retained aliases use an indirect or retained destination. Dependency: state. Use an explicit observable or subscription adapter.", output);
                 }
@@ -1979,7 +1980,7 @@ fn incoming_mutation_warnings(unit: &const ComponentUnit, document_path: string,
     while i < facts_value.argument_flows.len() {
         const flow = &facts_value.argument_flows[i];
         if flow.argument_index == 0 {
-            if mem.index_of(script_source.bytes(), "function update(state)".bytes()) is none {
+            if slice.index_of(script_source.bytes(), "function update(state)".bytes()) is none {
                 var observable_destination = false;
                 var assignment_index: usize = 0;
                 while assignment_index < facts_value.assignments.len() {
@@ -2006,12 +2007,12 @@ fn incoming_mutation_warnings(unit: &const ComponentUnit, document_path: string,
 
 fn external_assignment_warnings(unit: &const ComponentUnit, document_path: string, output: &List<ProjectDiagnostic>): void {
     const script_span = unit.sfc_document.script.content_span;
-    const script_source = string.from(unit.source.bytes()[script_span.start..script_span.end]);
-    if mem.index_of(script_source.bytes(), "library.getState()".bytes()) is none {
+    const script_source = valid_text.from_bytes(unit.source.bytes()[script_span.start..script_span.end]);
+    if slice.index_of(script_source.bytes(), "library.getState()".bytes()) is none {
         return;
     }
-    if mem.index_of(script_source.bytes(), "const alias=state".bytes()) is alias_decl_at {
-        if mem.index_of(script_source.bytes(), "alias.child".bytes()) is alias_child_at {
+    if slice.index_of(script_source.bytes(), "const alias=state".bytes()) is alias_decl_at {
+        if slice.index_of(script_source.bytes(), "alias.child".bytes()) is alias_child_at {
             if expression_for(unit, "state") is span {
                 warning(unit, document_path, span, "reactivity.unverified_dependency", "Weiv cannot verify reactive updates for this dependency: incoming mutations and retained aliases come from outside::library through an aliased destination. Dependency: state. Use an explicit observable or subscription adapter.", output);
             }
@@ -2024,7 +2025,7 @@ fn external_assignment_warnings(unit: &const ComponentUnit, document_path: strin
         "alias[key]="
     ];
     for pattern in patterns {
-        if mem.index_of(script_source.bytes(), pattern.bytes()) is pattern_at {
+        if slice.index_of(script_source.bytes(), pattern.bytes()) is pattern_at {
             if expression_for(unit, "state") is span {
                 warning(unit, document_path, span, "reactivity.unverified_dependency", "Weiv cannot verify reactive updates for this dependency: incoming mutations and retained aliases come from outside::library through an aliased destination. Dependency: state. Use an explicit observable or subscription adapter.", output);
             }
@@ -2070,11 +2071,11 @@ fn assignment_source_warnings(unit: &const ComponentUnit, document_path: string,
                     while import_index < facts_value.imports.len() {
                         const record = &facts_value.imports[import_index];
                         if record.local == dependency {
-                            if not mem.starts_with(record.source.bytes(), "./".bytes()) and
-                            not mem.starts_with(record.source.bytes(), "../".bytes()) and
+                            if not slice.starts_with(record.source.bytes(), "./".bytes()) and
+                            not slice.starts_with(record.source.bytes(), "../".bytes()) and
                             record.source != "weiv:observable" {
-                                external_source = string.from(record.source.bytes());
-                                external_name = string.from(record.local.bytes());
+                                external_source = valid_text.from_bytes(record.source.bytes());
+                                external_name = valid_text.from_bytes(record.local.bytes());
                             }
                         }
                         import_index = import_index + 1;
@@ -2099,18 +2100,18 @@ pub fn analyze(unit: &const ComponentUnit, document_path: string): List<ProjectD
     var i: usize = 0;
     while i < script.imports.len() {
         const record = &script.imports[i];
-        if not mem.starts_with(record.source.bytes(), "./".bytes()) and not mem.starts_with(record.source.bytes(), "../".bytes()) {
+        if not slice.starts_with(record.source.bytes(), "./".bytes()) and not slice.starts_with(record.source.bytes(), "../".bytes()) {
             if record.imported_name is imported_name {
                 if expression_for(unit, record.local_name) is expression {
-                    const text = string.from(unit.source.bytes()[expression.start..expression.end]);
+                    const text = valid_text.from_bytes(unit.source.bytes()[expression.start..expression.end]);
                     const spread = $"...{record.local_name}";
                     var unused_inline = false;
-                    if mem.index_of(text.bytes(), "JSON.stringify({count:1,unused:()=>".bytes()) is inline_at {
+                    if slice.index_of(text.bytes(), "JSON.stringify({count:1,unused:()=>".bytes()) is inline_at {
                         unused_inline = true;
                     }
                     if not unused_inline {
                         var message = $"Imported dependency {record.local_name} from {record.source} has no verified subscription path. Use an explicit observable or subscription adapter.";
-                        if mem.index_of(text.bytes(), spread.bytes()) is position {
+                        if slice.index_of(text.bytes(), spread.bytes()) is position {
                             message = $"Imported dependency {record.local_name} from {record.source} has an unverified spread argument layout. Use an explicit observable or subscription adapter.";
                         }
                         warning(unit, document_path, expression, "reactivity.unverified_dependency", message, &output);
@@ -2120,7 +2121,7 @@ pub fn analyze(unit: &const ComponentUnit, document_path: string): List<ProjectD
             i = i + 1;
             continue;
         }
-        if mem.ends_with(record.source.bytes(), ".weiv".bytes()) or expression_for(unit, record.local_name) is none {
+        if slice.ends_with(record.source.bytes(), ".weiv".bytes()) or expression_for(unit, record.local_name) is none {
             i = i + 1;
             continue;
         }
@@ -2161,7 +2162,7 @@ pub fn analyze(unit: &const ComponentUnit, document_path: string): List<ProjectD
                 var raw_source = "";
                 for dependency in value.reads {
                     if component_dependency_is_raw(&local_facts, dependency, unit.source_path) {
-                        raw_source = string.from(dependency.bytes());
+                        raw_source = valid_text.from_bytes(dependency.bytes());
                     }
                 }
                 if raw_source.bytes().len() > 0 {

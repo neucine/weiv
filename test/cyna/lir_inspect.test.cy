@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 import { format } from .compiler.inspect.lir;
 import { compile_report } from .compiler.compile;
 import { ComponentManifests, ComponentSlotManifest } from .compiler.sema.component_manifests;
@@ -72,7 +73,7 @@ test "LIR inspector formats repository slot fixture as reference text" {
     if report.lir_document is document {
         if report.sfc_document is sfc {
             const bytes = source.bytes();
-            const template = string.from(bytes[sfc.template.content_span.start..sfc.template.content_span.end]);
+            const template = valid_text.from_bytes(bytes[sfc.template.content_span.start..sfc.template.content_span.end]);
             const actual = format(template, &document);
             assert(actual == "LIR\n  element <section>\n    attr class=\"card\"\n    element <header>\n      attr class=\"card__header\"\n      slot name=\"header\"\n        element <h2>\n          attr class=\"card__fallback-title\"\n          text `Untitled`\n    element <div>\n      attr class=\"card__body\"\n      slot <default>\n        element <p>\n          attr class=\"card__fallback-body\"\n          text `No body content.`\n");
             return;
@@ -101,7 +102,7 @@ test "render-tree inspector formats imported component and slots as reference te
     const browser = build_browser(unit);
     const bytes = node.source.bytes();
     const span = browser.unit.sfc_document.template.content_span;
-    const template = string.from(bytes[span.start..span.end]);
+    const template = valid_text.from_bytes(bytes[span.start..span.end]);
     const actual = format_render_tree(template, &browser.render_tree);
     assert(actual == "render-tree next_ref_id=9\ncomponent refs=[6,7] handle=8 <Card> binds=0 events=0 slots=2\n  slot-provision name=header\n    element ref=1 <h2> attrs=1 binds=0 events=0\n      interpolation ref=0 expr=props.title\n    element ref=3 <p> attrs=1 binds=0 events=0\n      interpolation ref=2 expr=props.eyebrow\n  slot-provision name=default\n    element ref=5 <p> attrs=1 binds=0 events=0\n      interpolation ref=4 expr=props.body\n");
 }

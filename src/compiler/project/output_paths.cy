@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: emitted output paths -> Zig-compatible relative import specifiers.
 import { normalize } from .compiler.project.resolve_component_path;
 import { append } from .compiler.backend.browser.emit.js_module.write_javascript;
@@ -53,7 +54,7 @@ pub fn relative_output(from: string, to: string): string {
     const from_bytes = from_abs.bytes();
     const to_bytes = to_abs.bytes();
     const slash = last_slash(from_bytes);
-    const from_dir = string.from(from_bytes[..slash]);
+    const from_dir = valid_text.from_bytes(from_bytes[..slash]);
     const from_prefix = $"{from_dir}/";
     const common = common_boundary(from_prefix, to_abs);
     var out = list<u8>();
@@ -71,9 +72,9 @@ pub fn relative_output(from: string, to: string): string {
         remaining = remaining - 1;
     }
     if to_bytes.len() > common {
-        append(&out, string.from(to_bytes[common..]));
+        append(&out, valid_text.from_bytes(to_bytes[common..]));
     }
-    const text = string.from(out.view());
+    const text = valid_text.from_bytes(out.view());
     if text.bytes().len() > 0 and text.bytes()[0] == 46 {
         return text;
     }

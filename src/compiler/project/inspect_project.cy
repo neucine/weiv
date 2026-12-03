@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: project graph and emitted artifacts -> deterministic JSON inventory.
 import { ComponentGraph } from .compiler.project.component_graph;
 import { ProjectBuild } from .compiler.project.project_build;
@@ -77,5 +78,5 @@ pub fn format(graph: &const ComponentGraph, project: &const ProjectBuild): strin
     const stylesheet_bytes = project.stylesheet.bytes().len();
     append(&out, $"],\"stylesheetBytes\":{stylesheet_bytes}");
     append(&out, "}");
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }

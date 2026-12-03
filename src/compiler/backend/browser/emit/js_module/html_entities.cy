@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Immutable HTML5 named-entity data transcribed from Weiv's Zig table, with pure lookup.
 // Packed ASCII records and fixed-width offsets avoid runtime table construction.
 fn data(): string {
@@ -63,7 +64,7 @@ pub fn decode(name: string): ?string {
                 result.push((hex(bytes[cursor]) * 16 + hex(bytes[cursor + 1])) as u8);
                 cursor = cursor + 2;
             }
-            const present: ?string = string.from(result.view());
+            const present: ?string = valid_text.from_bytes(result.view());
             return present;
         }
     }

@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: managed app diagnostics -> Zig-compatible JSON envelope.
 import { append, emit_string } from .compiler.backend.browser.emit.js_module.write_javascript;
 import { write_stderr, ScriptBackendError } from .ffi.script_backend;
@@ -79,7 +80,7 @@ pub fn encode(diagnostics: &const List<ProjectDiagnostic>): string {
         append(&out, "\n");
     }
     append(&out, "]}\n");
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }
 
 pub fn encode_failure(action: string, source_path: string, diagnostics: &const List<ProjectDiagnostic>): string {
@@ -134,7 +135,7 @@ pub fn encode_failure(action: string, source_path: string, diagnostics: &const L
         i = i + 1;
     }
     append(&out, "  ]\n}\n");
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }
 
 pub fn encode_report(source_path: string, diagnostics: &const List<ProjectDiagnostic>): string {
@@ -187,7 +188,7 @@ pub fn encode_report(source_path: string, diagnostics: &const List<ProjectDiagno
         i = i + 1;
     }
     append(&out, "  ]\n}\n");
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }
 
 pub fn encode_validation(root_path: string, diagnostics: &const List<ProjectDiagnostic>): string {
@@ -250,7 +251,7 @@ pub fn encode_validation(root_path: string, diagnostics: &const List<ProjectDiag
         i = i + 1;
     }
     append(&out, "  ]\n}\n");
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }
 
 pub fn encode_text_failure(action: string, source_path: string, diagnostics: &const List<ProjectDiagnostic>): string {
@@ -272,7 +273,7 @@ pub fn encode_text_failure(action: string, source_path: string, diagnostics: &co
         append(&out, $": {diagnostic.message}\n");
         i = i + 1;
     }
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }
 
 pub fn write(diagnostics: &const List<ProjectDiagnostic>): void ! ScriptBackendError {

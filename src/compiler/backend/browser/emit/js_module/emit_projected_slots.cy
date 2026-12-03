@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: parent slot provisions -> owner-scoped projected mount helpers.
 import { RenderDocument } from .compiler.backend.browser.render_tree.tree;
 import { EvaluatorPlan } from .compiler.backend.browser.emit.evaluator_plan;
@@ -61,5 +62,5 @@ pub fn emit(source: []const u8, tree: &const RenderDocument, scope: string, plan
         }
         id = id + 1;
     }
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }

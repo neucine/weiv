@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: child component effects and handles -> props, callbacks, updates and cleanup.
 import { RenderDocument, RenderComponent } from .compiler.backend.browser.render_tree.tree;
 import { EvaluatorPlan, EvaluatorSite } from .compiler.backend.browser.emit.evaluator_plan;
@@ -16,7 +17,7 @@ pub fn props(source: []const u8, value: &const RenderComponent, node_id: usize, 
                 if i > 0 {
                     append(&out, ", ");
                 }
-                const name = string.from(source[binding.name.start..binding.name.end]);
+                const name = valid_text.from_bytes(source[binding.name.start..binding.name.end]);
                 emit_string(name, &out);
                 append(&out, ": ");
                 const index = plan.find(node_id, EvaluatorSite.binding, i);
@@ -32,7 +33,7 @@ pub fn props(source: []const u8, value: &const RenderComponent, node_id: usize, 
         i = i + 1;
     }
     append(&out, "}");
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }
 
 pub fn handlers(source: []const u8, value: &const RenderComponent, node_id: usize, plan: &const EvaluatorPlan, scope: string): string ! JavaScriptError {
@@ -46,7 +47,7 @@ pub fn handlers(source: []const u8, value: &const RenderComponent, node_id: usiz
                 if i > 0 {
                     append(&out, ", ");
                 }
-                const name = string.from(source[event.name.start..event.name.end]);
+                const name = valid_text.from_bytes(source[event.name.start..event.name.end]);
                 emit_string(name, &out);
                 append(&out, ": (payload) => { const resolved = ");
                 const index = plan.find(node_id, EvaluatorSite.handler, i);
@@ -63,7 +64,7 @@ pub fn handlers(source: []const u8, value: &const RenderComponent, node_id: usiz
         i = i + 1;
     }
     append(&out, "}");
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }
 
 pub fn slots(source: []const u8, value: &const RenderComponent, owner: string): string {
@@ -76,7 +77,7 @@ pub fn slots(source: []const u8, value: &const RenderComponent, owner: string): 
         }
         const provision = &value.slot_provisions[i];
         if provision.name is span {
-            emit_string(string.from(source[span.start..span.end]), &out);
+            emit_string(valid_text.from_bytes(source[span.start..span.end]), &out);
         } else {
             append(&out, "default");
         }
@@ -85,7 +86,7 @@ pub fn slots(source: []const u8, value: &const RenderComponent, owner: string): 
         i = i + 1;
     }
     append(&out, " }");
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }
 
 pub fn region_update(source: []const u8, tree: &const RenderDocument, plan: &const EvaluatorPlan, id: usize): string ! JavaScriptError {
@@ -116,7 +117,7 @@ pub fn region_update(source: []const u8, tree: &const RenderDocument, plan: &con
             throw JavaScriptError.evaluator_plan_mismatch;
         }
     }
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }
 
 pub fn destroy(tree: &const RenderDocument, selected: usize): string {
@@ -133,5 +134,5 @@ pub fn destroy(tree: &const RenderDocument, selected: usize): string {
         }
         id = id + 1;
     }
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }

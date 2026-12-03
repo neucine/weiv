@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: owned region graph -> reference JavaScript metadata export.
 import { RegionGraph } from .compiler.backend.browser.region_graph;
 import { kind_label } from .compiler.backend.browser.tracked_roots;
@@ -69,5 +70,5 @@ pub fn emit(graph: &const RegionGraph): string {
     }
     append(&out, "] };");
     out.push(10);
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }

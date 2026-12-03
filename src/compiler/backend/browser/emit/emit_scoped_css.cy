@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: optional component stylesheet -> scoped CSS artifact; reference-compatible scanner.
 import { ComponentUnit } from .compiler.component_unit;
 import { Span } from .compiler.source;
@@ -157,6 +158,16 @@ fn boundary(bytes: []const u8, start: usize, end: usize, mode: u8): usize ! CssE
             if byte == delimiter {
                 quote = none;
             }
+        } else if byte == 47 and i + 1 < end and bytes[i + 1] == 42 {
+            i = i + 2;
+            while i + 1 < end and not (bytes[i] == 42 and bytes[i + 1] == 47) {
+                i = i + 1;
+            }
+            if i + 1 >= end {
+                throw CssError.unterminated_rule;
+            }
+            i = i + 2;
+            continue;
         } else if byte == 34 or byte == 39 {
             quote = byte;
         } else if mode == 2 {
@@ -232,7 +243,7 @@ pub fn rewrite(input: []const u8, scope: string): string ! CssError {
                 } else {
                     const end = try boundary(input, header, frame.end, 2);
                     const name = trim(input, start, header);
-                    const recurse = starts(input, name.start, name.end, "@media") or starts(input, name.start, name.end, "@supports") or starts(input, name.start, name.end, "@layer");
+                    const recurse = starts(input, name.start, name.end, "@media") or starts(input, name.start, name.end, "@supports") or starts(input, name.start, name.end, "@layer") or starts(input, name.start, name.end, "@container") or starts(input, name.start, name.end, "@scope");
                     if recurse {
                         work.push(Frame {
                             cursor: end + 1,
@@ -263,7 +274,7 @@ pub fn rewrite(input: []const u8, scope: string): string ! CssError {
             output.push(125);
         }
     }
-    return string.from(output.view());
+    return valid_text.from_bytes(output.view());
 }
 pub fn emit(unit: &const ComponentUnit): string ! CssError {
     if unit.sfc_document.style is style {

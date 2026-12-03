@@ -1,7 +1,8 @@
+import .compiler.valid_text;
 import { analyze_raw, take_response, ScriptBackendError } from .ffi.script_backend;
 import { Value } from std.json;
 import std.json;
-import std.mem;
+import std.slice;
 
 fn analyze_ok(source: string, path: string): string {
     return analyze_raw(source, path) catch (code) {
@@ -100,8 +101,8 @@ test "Rust analysis returns valid owned JSON and transpiled JavaScript" {
     assert(first_binding_name(response) == "answer");
     assert(array_length(response, "diagnostics") == 0);
     const code = string_field(response, "transpiled_code");
-    assert(mem.contains(code.bytes(), "42".bytes()));
-    assert(not mem.contains(code.bytes(), ": number".bytes()));
+    assert(slice.contains(code.bytes(), "42".bytes()));
+    assert(not slice.contains(code.bytes(), ": number".bytes()));
 }
 
 test "script syntax errors remain successful transport responses" {
@@ -133,12 +134,12 @@ test "source path chooses TSX parsing" {
 
 test "embedded source NUL is rejected instead of analyzing a prefix" {
     const bytes: [3]u8 = [97, 0, 98];
-    expect_input_error(string.from(bytes[..3]), "source.ts");
+    expect_input_error(valid_text.from_bytes(bytes[..3]), "source.ts");
 }
 
 test "embedded path NUL is rejected instead of selecting a truncated path" {
     const bytes: [3]u8 = [97, 0, 98];
-    expect_input_error("const x = 1;", string.from(bytes[..3]));
+    expect_input_error("const x = 1;", valid_text.from_bytes(bytes[..3]));
 }
 
 test "null backend output maps to transport failure without copying or freeing it" {

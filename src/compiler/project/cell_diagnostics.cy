@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: script/module lowering failure -> structured Weiv diagnostic.
 import { ProjectDiagnostic, DiagnosticLocation, location } from .compiler.project.diagnostics;
 import { BrowserComponent } from .compiler.backend.browser.component;
@@ -8,7 +9,7 @@ import { append as append_template_function } from .compiler.lower.build_templat
 import { cell_script_diagnostics_raw, lower_cells_raw, analyze_module_state_raw, expression_supported, handler_supported } from .ffi.script_backend;
 import { Span } from .compiler.source;
 import std.json;
-import std.mem;
+import std.slice;
 import { Value } from std.json;
 import { ScriptDecodeError } from .compiler.sema.script_json;
 import .compiler.sema.script_json as validation;
@@ -161,7 +162,7 @@ fn dynamic_import_spans(source: string): List<Span> {
     const bytes = source.bytes();
     var cursor: usize = 0;
     while cursor < bytes.len() {
-        const found = mem.index_of(bytes[cursor..], "import(".bytes());
+        const found = slice.index_of(bytes[cursor..], "import(".bytes());
         if found is position {
             const start = cursor + position;
             var end = start + 7;
@@ -267,7 +268,7 @@ fn append_failure(output: &List<ProjectDiagnostic>, source_path: string, documen
         message = $"{detail.message} ({failure_name})";
     }
     output.push(ProjectDiagnostic {
-        code: string.from(detail.code.bytes()),
+        code: valid_text.from_bytes(detail.code.bytes()),
         severity: "error",
         stage: "emit",
         message: message,
@@ -311,7 +312,7 @@ pub fn inspect(source: string, source_path: string, document_path: string, docum
                 if record.message is detail {
                     message = $"{detail}. Correct this script/module syntax before reactive lowering.";
                     output.push(ProjectDiagnostic {
-                        code: string.from(code.bytes()),
+                        code: valid_text.from_bytes(code.bytes()),
                         severity: "error",
                         stage: "emit",
                         message: message,
@@ -357,7 +358,7 @@ fn decode_lower_failure(value: &const Value): ?LowerFailure ! ScriptDecodeError 
 pub fn inspect_component(component: &const BrowserComponent, selection: &const CellSelection, document_path: string): List<ProjectDiagnostic> {
     const unit = &component.unit;
     const script_span = unit.sfc_document.script.content_span;
-    const script = string.from(unit.source.bytes()[script_span.start..script_span.end]);
+    const script = valid_text.from_bytes(unit.source.bytes()[script_span.start..script_span.end]);
     const names = select_names(unit, selection) catch (code) {
         return list<ProjectDiagnostic>();
     };
@@ -366,14 +367,14 @@ pub fn inspect_component(component: &const BrowserComponent, selection: &const C
         return output;
     }
     const template_span = unit.sfc_document.template.content_span;
-    const template = string.from(unit.source.bytes()[template_span.start..template_span.end]);
+    const template = valid_text.from_bytes(unit.source.bytes()[template_span.start..template_span.end]);
     const inputs = collect_template_functions(template.bytes(), &unit.template_document, &unit.normalized_template, &unit.script.facts);
     const template_offset = template_span.start;
     var input_index: usize = 0;
     while input_index < inputs.expressions.len() {
         const input = &inputs.expressions[input_index];
-        const expression = string.from(template.bytes()[input.expression.start..input.expression.end]);
-        if mem.index_of(expression.bytes(), "import(".bytes()) is found {
+        const expression = valid_text.from_bytes(template.bytes()[input.expression.start..input.expression.end]);
+        if slice.index_of(expression.bytes(), "import(".bytes()) is found {
             const import_spans = dynamic_import_spans(expression);
             const import_span = &import_spans[0];
             const absolute = Span {
@@ -396,9 +397,9 @@ pub fn inspect_component(component: &const BrowserComponent, selection: &const C
                 end: template_offset + input.expression.end
             };
             var reason = "template_mutation";
-            if mem.index_of(expression.bytes(), "eval".bytes()) is found {
+            if slice.index_of(expression.bytes(), "eval".bytes()) is found {
                 reason = "dynamic_eval";
-            } else if mem.index_of(expression.bytes(), "import(".bytes()) is found {
+            } else if slice.index_of(expression.bytes(), "import(".bytes()) is found {
                 reason = "dynamic_module_import";
             }
             append_failure(&output, unit.source_path, document_path, unit.source, absolute, reason);
@@ -410,7 +411,7 @@ pub fn inspect_component(component: &const BrowserComponent, selection: &const C
             input_index = input_index + 1;
             continue;
         };
-        const response = lower_cells_raw(script, unit.source_path, names, string.from(generated.view())) catch (code) {
+        const response = lower_cells_raw(script, unit.source_path, names, valid_text.from_bytes(generated.view())) catch (code) {
             input_index = input_index + 1;
             continue;
         };

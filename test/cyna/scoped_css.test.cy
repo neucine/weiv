@@ -87,10 +87,16 @@ test "media supports and layer blocks recurse and retain header spelling" {
     assert(rewritten("@layer reset;") == "@layer reset;");
 }
 
+test "container and scope groups rewrite nested selectors" {
+    assert(rewritten("@container x{p{color:red}}") == "@container x{p[s], [s] p {color:red}}");
+    assert(rewritten("@scope (.card) { button:disabled {opacity:.5} }") == "@scope (.card) { button[s]:disabled, [s] button:disabled {opacity:.5} }");
+    assert(rewritten("@media x{@container card (min-width: 1px){p{color:red}}}") == "@media x{@container card (min-width: 1px){p[s], [s] p {color:red}}}");
+}
+
 test "keyframes font-face and unsupported at-rule blocks preserve raw contents" {
     assert(rewritten("@keyframes k{from{opacity:0}to{opacity:1}}") == "@keyframes k{from{opacity:0}to{opacity:1}}");
     assert(rewritten("@font-face{font-family:x;src:url(x)}") == "@font-face{font-family:x;src:url(x)}");
-    assert(rewritten("@container x{p{color:red}}") == "@container x{p{color:red}}");
+    assert(rewritten("@unknown x{p{color:red}}") == "@unknown x{p{color:red}}");
 }
 
 test "quoted braces escapes and at-rule punctuation do not terminate blocks" {
@@ -108,8 +114,10 @@ test "unterminated headers selectors and blocks are typed CSS failures" {
     invalid("p[data-x=\"{\"]");
 }
 
-test "legacy scanner counts comment braces inside declaration blocks" {
-    invalid("p { /* } */ color:red; }");
+test "CSS comments do not change rule boundaries" {
+    assert(rewritten("p { /* } */ color:red; }") == "p[s], [s] p { /* } */ color:red; }");
+    assert(rewritten("p { /* { */ color:red; }") == "p[s], [s] p { /* { */ color:red; }");
+    assert(rewritten("@media (min-width: 1px) /* { */ {p{color:red}}") == "@media (min-width: 1px) /* { */ {p[s], [s] p {color:red}}");
 }
 
 test "legacy at-rule prefix matching recurses even on media-prefixed unknown names" {

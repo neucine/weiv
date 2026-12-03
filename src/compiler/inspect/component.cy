@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: complete or partial component compilation -> reference text and JSON inspection.
 import { ComponentCompileReport, ComponentUnit } from .compiler.component_unit;
 import { CompilationDiagnostic, CompilationStage, SourceOrigin } from .compiler.diagnostics;
@@ -10,7 +11,7 @@ import { build as build_browser } from .compiler.backend.browser.build_component
 import { format as format_invalidation_graph } from .compiler.inspect.invalidation_graph;
 import { Span } from .compiler.source;
 import { append, emit_string } from .compiler.backend.browser.emit.js_module.write_javascript;
-import std.mem;
+import std.slice;
 
 fn stage_name(value: CompilationStage): string {
     return switch value {
@@ -27,7 +28,7 @@ fn stage_name(value: CompilationStage): string {
 }
 
 fn text(source: []const u8, span: Span): string {
-    return string.from(source[span.start..span.end]);
+    return valid_text.from_bytes(source[span.start..span.end]);
 }
 
 fn indent(out: &List<u8>, depth: usize): void {
@@ -249,7 +250,7 @@ fn starts_with(value: []const u8, prefix: []const u8): bool {
 }
 
 fn contains(value: string, needle: string): bool {
-    if mem.index_of(value.bytes(), needle.bytes()) is none {
+    if slice.index_of(value.bytes(), needle.bytes()) is none {
         return false;
     }
     return true;
@@ -282,7 +283,7 @@ fn append_proxy_summary(component: &BrowserComponent, out: &List<u8>): void {
             continue;
         }
         if in_tracked_roots and starts_with(line, "  root ".bytes()) {
-            const root = string.from(line[2..]);
+            const root = valid_text.from_bytes(line[2..]);
             roots.push(root);
             if contains(root, "kind=imported-tracked") {
                 imported_count = imported_count + 1;
@@ -411,7 +412,7 @@ pub fn format_unit(unit: ComponentUnit, report: &const ComponentCompileReport): 
     append_compiler_diagnostics(report, &out);
     var browser = build_browser(unit);
     append_proxy_summary(&browser, &out);
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }
 
 pub fn format_report(report: &const ComponentCompileReport): string {
@@ -453,7 +454,7 @@ pub fn format_report(report: &const ComponentCompileReport): string {
         append(&out, "Pipeline halt\n");
         append(&out, $"  halted after: {halted_stage}\n");
     }
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }
 
 fn append_json_diagnostics(report: &const ComponentCompileReport, out: &List<u8>): void {
@@ -542,7 +543,7 @@ pub fn format_json(report: &const ComponentCompileReport): string {
     append(&out, "  },\n  \"diagnostics\": [\n");
     append_json_diagnostics(report, &out);
     append(&out, "  ]\n}\n");
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }
 
 pub fn format(report: &const ComponentCompileReport): string {

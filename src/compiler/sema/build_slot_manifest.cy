@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: source + paired raw/normalized templates -> detached slot manifest report.
 import { TemplateDocument, TemplateSlotOutlet } from .compiler.parser.template.ast;
 import { NormalizedDocument } from .compiler.parser.template.normalized;
@@ -21,7 +22,7 @@ pub fn build(source: []const u8, raw: &const TemplateDocument, normalized: &cons
                 };
                 var name: ?string = none;
                 if outlet.name is span {
-                    name = string.from(source[span.start..span.end]);
+                    name = valid_text.from_bytes(source[span.start..span.end]);
                 }
                 var duplicate = false;
                 if name is text {

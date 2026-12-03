@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: entry source path -> owned local component source/import graph.
 import { ComponentGraph, ComponentNode, ComponentImport } from .compiler.project.component_graph;
 import { normalize, component, module_path } from .compiler.project.resolve_component_path;
@@ -5,7 +6,7 @@ import { parse as parse_sfc } from .compiler.parser.sfc.parse;
 import { analyze_raw, canonical_path } from .ffi.script_backend;
 import { decode } from .compiler.sema.decode_script_facts;
 import std.fs;
-import std.mem;
+import std.slice;
 
 pub enum GraphError {
     invalid_path;
@@ -45,7 +46,7 @@ pub fn collect(root_dir: string, entry_path: string): ComponentGraph ! GraphErro
         };
         const bytes = source.bytes();
         const span = sfc.script.content_span;
-        const script = string.from(bytes[span.start..span.end]);
+        const script = valid_text.from_bytes(bytes[span.start..span.end]);
         const raw = analyze_raw(script, path) catch (code) {
             throw GraphError.script_analysis;
         };
@@ -63,7 +64,7 @@ pub fn collect(root_dir: string, entry_path: string): ComponentGraph ! GraphErro
         var i: usize = 0;
         while i < decoded.facts.imports.len() {
             const record = &decoded.facts.imports[i];
-            if mem.ends_with(record.source.bytes(), ".weiv".bytes()) and record.local_name.bytes().len() > 0 {
+            if slice.ends_with(record.source.bytes(), ".weiv".bytes()) and record.local_name.bytes().len() > 0 {
                 const unresolved = component(path, record.source) catch (code) {
                     throw GraphError.invalid_path;
                 };

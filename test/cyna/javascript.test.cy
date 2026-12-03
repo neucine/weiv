@@ -1,4 +1,5 @@
-import std.mem;
+import .compiler.valid_text;
+import std.slice;
 import { emit_string, emit_html_string, ref_name, indent } from .compiler.backend.browser.emit.js_module.write_javascript;
 import { decode as entity } from .compiler.backend.browser.emit.js_module.html_entities;
 import { rewrite_extension, direct_specifier, should_preserve, emit as emit_imports } from .compiler.backend.browser.emit.js_module.emit_module_imports;
@@ -20,7 +21,7 @@ fn quoted(value: string, html: bool): string {
     } else {
         emit_string(value, &out);
     }
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }
 fn facts(): ScriptFacts {
     return {
@@ -97,7 +98,7 @@ test "nested slot cleanup follows conditional element descendants" {
     const browser = build(unit);
     var output = list<u8>();
     emit_destroy_nodes(&browser.render_tree, &browser.render_tree.roots, &output, 1, "refs");
-    assert(string.from(output.view()).contains("__destroy_slot_"));
+    assert(valid_text.from_bytes(output.view()).contains("__destroy_slot_"));
 }
 
 test "JavaScript literals escape the exact reference characters and preserve UTF-8" {
@@ -133,7 +134,7 @@ test "reference names and indentation use stable decimal IDs and two spaces" {
     assert(ref_name(42) == "__ref_42");
     var out = list<u8>();
     indent(3, &out);
-    assert(string.from(out.view()) == "      ");
+    assert(valid_text.from_bytes(out.view()) == "      ");
 }
 
 test "import specifier rewrites match exact suffixes rather than query extensions" {
@@ -215,10 +216,10 @@ test "static module owns setup exports DOM functions scope and CSS beyond compil
     const output = compiled("<p title=\"a &amp; b\">Hello &copy;</p>", "p{color:red}");
     assert(output.scope_id.bytes().len() == 17);
     assert(output.css.bytes().len() > 0);
-    assert(mem.contains(output.code.bytes(), "export function mount(target".bytes()));
-    assert(mem.contains(output.code.bytes(), "function setup(".bytes()));
-    assert(mem.contains(output.code.bytes(), "Hello ©".bytes()));
-    assert(mem.contains(output.code.bytes(), "a & b".bytes()));
+    assert(slice.contains(output.code.bytes(), "export function mount(target".bytes()));
+    assert(slice.contains(output.code.bytes(), "function setup(".bytes()));
+    assert(slice.contains(output.code.bytes(), "Hello ©".bytes()));
+    assert(slice.contains(output.code.bytes(), "a & b".bytes()));
 }
 
 test "dynamic template nodes and effects return explicit unsupported-template errors" {
@@ -234,14 +235,14 @@ test "dynamic template nodes and effects return explicit unsupported-template er
 test "empty and multiple static roots produce complete modules" {
     const empty = compiled("", "");
     const roots = compiled("text<p/><br>", "");
-    assert(mem.contains(empty.code.bytes(), "return fragment;".bytes()));
-    assert(mem.contains(roots.code.bytes(), "fragment.append(document.createTextNode(\"text\"))".bytes()));
+    assert(slice.contains(empty.code.bytes(), "return fragment;".bytes()));
+    assert(slice.contains(roots.code.bytes(), "fragment.append(document.createTextNode(\"text\"))".bytes()));
 }
 
 test "SVG and foreignObject namespace branches are emitted with root scope markers" {
     const output = compiled("<svg><circle cx=\"1\"/><foreignObject><div>HTML</div></foreignObject></svg>", "");
-    assert(mem.contains(output.code.bytes(), "document.createElementNS(\"http://www.w3.org/2000/svg\", \"svg\")".bytes()));
-    assert(mem.contains(output.code.bytes(), "localName !== \"foreignObject\"".bytes()));
+    assert(slice.contains(output.code.bytes(), "document.createElementNS(\"http://www.w3.org/2000/svg\", \"svg\")".bytes()));
+    assert(slice.contains(output.code.bytes(), "localName !== \"foreignObject\"".bytes()));
 }
 
 test "raw lowering transport rejects embedded NUL in every input position" {
@@ -253,7 +254,7 @@ test "raw lowering transport rejects embedded NUL in every input position" {
 
 fn expect_nul(position: i32): void {
     const bytes: [1]u8 = [0];
-    const bad = string.from(bytes[..1]);
+    const bad = valid_text.from_bytes(bytes[..1]);
     if position == 0 {
         const value = lower_cells_raw(bad, "x.ts", "[]", "") catch (code) {
             assert(code == ScriptBackendError.embedded_nul);
@@ -307,8 +308,8 @@ test "deep static DOM emission uses the render work stack" {
         }
         i = i + 1;
     }
-    const output = compiled(string.from(bytes.view()), "");
-    assert(mem.contains(output.code.bytes(), "const __ref_255 = ".bytes()));
-    assert(mem.contains(output.code.bytes(), "const __ref_0 = ".bytes()));
-    assert(mem.contains(output.code.bytes(), "document.createTextNode(\"bottom\")".bytes()));
+    const output = compiled(valid_text.from_bytes(bytes.view()), "");
+    assert(slice.contains(output.code.bytes(), "const __ref_255 = ".bytes()));
+    assert(slice.contains(output.code.bytes(), "const __ref_0 = ".bytes()));
+    assert(slice.contains(output.code.bytes(), "document.createTextNode(\"bottom\")".bytes()));
 }

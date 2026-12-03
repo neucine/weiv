@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 pub enum ScriptBackendError {
     embedded_nul;
     allocation_failure;
@@ -39,7 +40,8 @@ fn make_buffer(text: string): c_size_t ! ScriptBackendError {
 
 fn copy_output(address: c_size_t): string {
     var bytes = list<u8>();
-    // Rust guarantees a valid, NUL-terminated CString until backend_free.
+    // The Rust backend creates this CString from a UTF-8 String and keeps it
+    // alive until backend_free.
     unchecked {
         const pointer = address as! *const c_char;
         var index: usize = 0;
@@ -50,7 +52,7 @@ fn copy_output(address: c_size_t): string {
             byte = *(pointer + index);
         }
     }
-    return string.from(bytes.view());
+    return valid_text.from_bytes(bytes.view());
 }
 
 pub fn write_stderr(text: string): void ! ScriptBackendError {

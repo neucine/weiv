@@ -1,5 +1,6 @@
+import .compiler.valid_text;
 // Operation: absolute project path and relative component import -> normalized source/output paths.
-import std.mem;
+import std.slice;
 import { dirname } from std.path;
 
 fn append(out: &List<u8>, text: string): void {
@@ -46,7 +47,7 @@ pub fn normalize(path: string): string ! PathError {
     while i <= bytes.len() {
         if i == bytes.len() or separator(bytes[i]) {
             if i > start {
-                const part = string.from(bytes[start..i]);
+                const part = valid_text.from_bytes(bytes[start..i]);
                 if part == ".." {
                     if parts.len() == 0 {
                         throw PathError.outside_root;
@@ -75,15 +76,15 @@ pub fn normalize(path: string): string ! PathError {
         append(&out, parts[i]);
         i = i + 1;
     }
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }
 
 pub fn component(importer: string, specifier: string): string ! PathError {
     const bytes = specifier.bytes();
-    if not mem.starts_with(bytes, "./".bytes()) and not mem.starts_with(bytes, "../".bytes()) {
+    if not slice.starts_with(bytes, "./".bytes()) and not slice.starts_with(bytes, "../".bytes()) {
         throw PathError.invalid_import;
     }
-    if not mem.ends_with(bytes, ".weiv".bytes()) {
+    if not slice.ends_with(bytes, ".weiv".bytes()) {
         throw PathError.invalid_import;
     }
     const parent = dirname(importer);
@@ -92,11 +93,11 @@ pub fn component(importer: string, specifier: string): string ! PathError {
 
 pub fn module_path(root: string, source_path: string): string ! PathError {
     const relative = try output_path(root, source_path);
-    if not mem.ends_with(relative.bytes(), ".weiv".bytes()) {
+    if not slice.ends_with(relative.bytes(), ".weiv".bytes()) {
         throw PathError.invalid_import;
     }
     const bytes = relative.bytes();
-    const stem = string.from(bytes[..bytes.len() - 5]);
+    const stem = valid_text.from_bytes(bytes[..bytes.len() - 5]);
     return $"{stem}.mjs";
 }
 
@@ -105,9 +106,9 @@ pub fn output_path(root: string, source_path: string): string ! PathError {
     const normalized_source = try normalize(source_path);
     const root_bytes = normalized_root.bytes();
     const source_bytes = normalized_source.bytes();
-    if source_bytes.len() <= root_bytes.len() or not mem.starts_with(source_bytes, root_bytes) or source_bytes[root_bytes.len()] != 47 {
+    if source_bytes.len() <= root_bytes.len() or not slice.starts_with(source_bytes, root_bytes) or source_bytes[root_bytes.len()] != 47 {
         throw PathError.outside_root;
     }
     const relative = source_bytes[root_bytes.len() + 1..];
-    return string.from(relative);
+    return valid_text.from_bytes(relative);
 }

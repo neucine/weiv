@@ -1,10 +1,11 @@
+import .compiler.valid_text;
 // Operation: retained browser render tree -> reference text inspection.
 import { RenderDocument } from .compiler.backend.browser.render_tree.tree;
 import { Span } from .compiler.source;
 import { append } from .compiler.backend.browser.emit.js_module.write_javascript;
 
 fn text(source: []const u8, span: Span): string {
-    return string.from(source[span.start..span.end]);
+    return valid_text.from_bytes(source[span.start..span.end]);
 }
 
 fn indent(out: &List<u8>, depth: usize): void {
@@ -92,5 +93,5 @@ pub fn format(source: string, document: &const RenderDocument): string {
     var out = list<u8>();
     append(&out, $"render-tree next_ref_id={document.next_ref_id}\n");
     nodes(source.bytes(), document, &document.roots, 0, &out);
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }

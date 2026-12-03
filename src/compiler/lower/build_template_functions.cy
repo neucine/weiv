@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: lexical inputs + source -> validated evaluator functions and exact mappings.
 import { Span } from .compiler.source;
 import { TemplateFunctionInputs, TemplateFunctions, TemplateFunctionRecord } from .compiler.lower.template_functions;
@@ -45,7 +46,7 @@ pub fn append(output: &List<u8>, source: string, locals: &const List<string>, sc
     }
     var i: usize = 0;
     while i < locals.len() {
-        const name = string.from(locals[i].bytes());
+        const name = valid_text.from_bytes(locals[i].bytes());
         if reserved(name) {
             throw TemplateFunctionError.reserved_identifier;
         }
@@ -99,7 +100,7 @@ pub fn build(source: []const u8, inputs: &const TemplateFunctionInputs, include_
     var i: usize = 0;
     while i < inputs.expressions.len() {
         const input = &inputs.expressions[i];
-        const expression = string.from(source[input.expression.start..input.expression.end]);
+        const expression = valid_text.from_bytes(source[input.expression.start..input.expression.end]);
         const supported = handler_supported(expression) catch (code) {
             throw TemplateFunctionError.backend_failure;
         };
@@ -128,7 +129,7 @@ pub fn build(source: []const u8, inputs: &const TemplateFunctionInputs, include_
         i = i + 1;
     }
     return {
-        code: string.from(output.view()),
+        code: valid_text.from_bytes(output.view()),
         records: records
     };
 }

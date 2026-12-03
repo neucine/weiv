@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: valid render tree + immutable template/facts -> owned browser update plan.
 import { Span } from .compiler.source;
 import { ScriptFacts } from .compiler.sema.script_facts;
@@ -19,7 +20,7 @@ fn push_children(work: &List<usize>, children: &const List<usize>): void {
 }
 fn span_name(source: []const u8, span: ?Span): ?string {
     if span is range {
-        const result: ?string = string.from(source[range.start..range.end]);
+        const result: ?string = valid_text.from_bytes(source[range.start..range.end]);
         return result;
     }
     return none;
@@ -49,10 +50,10 @@ fn precise_import(source: []const u8, expression: Span, deps: &const DependencyL
     while end > start and whitespace(source[end - 1]) {
         end = end - 1;
     }
-    if string.from(source[start..end]) != path.path or deps.items[0] != root.binding_name {
+    if valid_text.from_bytes(source[start..end]) != path.path or deps.items[0] != root.binding_name {
         return none;
     }
-    const result: ?string = string.from(root.binding_name.bytes());
+    const result: ?string = valid_text.from_bytes(root.binding_name.bytes());
     return result;
 }
 fn append_expression(source: []const u8, script: &const ScriptFacts, lir: &const LirDocument, tree: &const RenderDocument, graph: &RegionGraph, node_id: usize, kind: RegionKind, ref_id: usize, name: ?string, expression: Span): void {

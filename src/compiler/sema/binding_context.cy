@@ -1,5 +1,6 @@
+import .compiler.valid_text;
 // Pass-private lexical scope data and binding helpers; not a persistent IR model.
-import std.mem;
+import std.slice;
 import { Span } from .compiler.source;
 import { ScriptFacts } from .compiler.sema.script_facts;
 import { TemplateBindingDiagnostic, BindingSource } from .compiler.sema.template_bindings;
@@ -10,7 +11,7 @@ pub struct LoopScope {
 }
 
 pub fn text(source: []const u8, span: Span): string {
-    return string.from(source[span.start..span.end]);
+    return valid_text.from_bytes(source[span.start..span.end]);
 }
 
 pub fn visible(name: string, script: &const ScriptFacts, scopes: &const List<LoopScope>): bool {
@@ -40,7 +41,7 @@ fn append_diagnostic(output: &List<TemplateBindingDiagnostic>, kind: string, nam
     var severity = "info";
     if kind == "framework.reserved_binding" or kind == "unresolved_binding" or kind == "unresolved_component" {
         severity = "error";
-    } else if mem.starts_with(kind.bytes(), "slot.".bytes()) {
+    } else if slice.starts_with(kind.bytes(), "slot.".bytes()) {
         severity = "error";
     } else if kind == "helper.external_state" or kind == "helper.side_effects" or kind == "directive.deprecated_syntax" or kind == "directive.vue_structural_syntax" {
         severity = "warning";

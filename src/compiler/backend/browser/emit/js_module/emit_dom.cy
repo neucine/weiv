@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: static or non-structural render forest -> createDom, with iterative traversal.
 import { EvaluatorPlan, EvaluatorSite } from .compiler.backend.browser.emit.evaluator_plan;
 import { emit as emit_call } from .compiler.backend.browser.emit.js_module.emit_evaluator_call;
@@ -36,7 +37,7 @@ fn validate_element(value: &const RenderElement): void ! JavaScriptError {
 }
 fn create_element(source: []const u8, value: &const RenderElement, parent: string, scope: string, refs_name: string, depth: usize, out: &List<u8>): string {
     const name = ref_name(value.ref_id);
-    const tag = string.from(source[value.tag_name.start..value.tag_name.end]);
+    const tag = valid_text.from_bytes(source[value.tag_name.start..value.tag_name.end]);
     indent(depth, out);
     if tag == "svg" {
         append(out, $"const {name} = document.createElementNS(\"http://www.w3.org/2000/svg\", \"svg\");\n");
@@ -51,7 +52,7 @@ fn create_element(source: []const u8, value: &const RenderElement, parent: strin
     var a: usize = 0;
     while a < value.attributes.len() {
         const attribute = &value.attributes[a];
-        const key = string.from(source[attribute.name.start..attribute.name.end]);
+        const key = valid_text.from_bytes(source[attribute.name.start..attribute.name.end]);
         indent(depth, out);
         if key == "style" {
             append(out, $"{name}.style.cssText = ");
@@ -60,7 +61,7 @@ fn create_element(source: []const u8, value: &const RenderElement, parent: strin
         }
         var text = "";
         if attribute.value is span {
-            text = string.from(source[span.start..span.end]);
+            text = valid_text.from_bytes(source[span.start..span.end]);
         }
         emit_html_string(text, out);
         if key == "style" {
@@ -112,7 +113,7 @@ pub fn emit(source: []const u8, tree: &const RenderDocument, scope: string, plan
     append(&output, fragments.create_header());
     try emit_nodes(source, tree, &tree.roots, scope, plan, &output, 1, "refs", "fragment", "instance.refresh()");
     append(&output, fragments.create_footer());
-    return string.from(output.view());
+    return valid_text.from_bytes(output.view());
 }
 
 pub fn emit_nodes_into(source: []const u8, tree: &const RenderDocument, roots: &const List<usize>, scope: string, plan: &const EvaluatorPlan, output: &List<u8>, refs_name: string, root_parent: string, event_scope: string): void ! JavaScriptError {
@@ -142,7 +143,7 @@ pub fn emit_nodes(source: []const u8, tree: &const RenderDocument, roots: &const
             .text(span) => {
                 indent(depth, output);
                 append(output, $"{parent}.append(document.createTextNode(");
-                emit_html_string(string.from(source[span.start..span.end]), output);
+                emit_html_string(valid_text.from_bytes(source[span.start..span.end]), output);
                 append(output, "));\n");
             }
             .interpolation(value) => {
@@ -214,7 +215,7 @@ pub fn emit_nodes(source: []const u8, tree: &const RenderDocument, roots: &const
                 const start_id = value.start_ref_id;
                 const end_id = value.end_ref_id;
                 const handle = value.handle_ref_id;
-                const tag = string.from(source[value.tag_name.start..value.tag_name.end]);
+                const tag = valid_text.from_bytes(source[value.tag_name.start..value.tag_name.end]);
                 indent(depth, output);
                 append(output, $"const {start} = document.createComment(\"component:start\");\n");
                 indent(depth, output);
@@ -276,7 +277,7 @@ pub fn emit_nodes(source: []const u8, tree: &const RenderDocument, roots: &const
                 append(output, $"const __slot_{handle} = ");
                 if value.name is span {
                     append(output, "instance.slots?.[");
-                    emit_string(string.from(source[span.start..span.end]), output);
+                    emit_string(valid_text.from_bytes(source[span.start..span.end]), output);
                     append(output, "];\n");
                 } else {
                     append(output, "instance.slots?.default;\n");
@@ -307,7 +308,7 @@ fn emit_events(source: []const u8, value: &const RenderElement, node: usize, pla
         const effect = &value.event_effects[i];
         switch effect {
             .event(target) => {
-                const event = string.from(source[target.name.start..target.name.end]);
+                const event = valid_text.from_bytes(source[target.name.start..target.name.end]);
                 const index = plan.find(node, EvaluatorSite.handler, i);
                 if index is none {
                     throw JavaScriptError.evaluator_plan_mismatch;

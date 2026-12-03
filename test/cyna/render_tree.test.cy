@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 import { parse } from .compiler.parser.template.parse;
 import { normalize } from .compiler.parser.template.normalize;
 import { lower as lower_lir } from .compiler.lower.lower_template;
@@ -336,7 +337,7 @@ test "lowering repeats deterministically and traverses deep trees without recurs
         }
         i = i + 1;
     }
-    const document = lir(string.from(bytes.view()));
+    const document = lir(valid_text.from_bytes(bytes.view()));
     const first = lower(&document);
     const second = lower(&document);
     assert(first.nodes.len() == 513);

@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 import { Span } from .compiler.source;
 import { ScriptFacts, ScriptBinding, ScriptImport, ScriptDiagnostic, PropsFacts, HelperFacts, MutationFacts, AliasFacts, CallbackRegistrationFacts } from .compiler.sema.script_facts;
 import { LirDocument, LirNode, LirExpressionFacts, LirExpressionReference } from .compiler.lower.lir;
@@ -356,7 +357,7 @@ test "deep path chains create each prefix and parent without recursion" {
         bytes.push(120);
         i = i + 1;
     }
-    const source = string.from(bytes.view());
+    const source = valid_text.from_bytes(bytes.view());
     const facts = script();
     var output = table();
     const ids = append(source, &facts, &output);

@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: script/LIR/expression or browser subtree -> ordered owned dependencies.
 import { Span } from .compiler.source;
 import { ScriptFacts } from .compiler.sema.script_facts;
@@ -61,7 +62,7 @@ fn collect_helper(script: &const ScriptFacts, name: string, deps: &DependencyLis
         if not frame.entered {
             var r: usize = 0;
             while r < helper.reads.len() {
-                append_unique(deps, string.from(helper.reads[r].bytes()));
+                append_unique(deps, valid_text.from_bytes(helper.reads[r].bytes()));
                 r = r + 1;
             }
             trail.push(helper.name);
@@ -70,7 +71,7 @@ fn collect_helper(script: &const ScriptFacts, name: string, deps: &DependencyLis
         if frame.next_call >= helper.calls.len() {
             const _ = trail.pop();
         } else {
-            const called = string.from(helper.calls[frame.next_call].bytes());
+            const called = valid_text.from_bytes(helper.calls[frame.next_call].bytes());
             frame.next_call = frame.next_call + 1;
             work.push(frame);
             append_unique(deps, called);
@@ -167,7 +168,7 @@ pub fn collect_expression(source: []const u8, span: Span, script: &const ScriptF
         while i < bytes.len() and ident_continue(bytes[i]) {
             i = i + 1;
         }
-        const name = string.from(bytes[start..i]);
+        const name = valid_text.from_bytes(bytes[start..i]);
         if not keyword(name) and not property(bytes, start) {
             reference(script, name, call_after(bytes, i), locals, deps, options);
         }
@@ -177,7 +178,7 @@ pub fn retain_visible(script: &const ScriptFacts, deps: &DependencyList): void {
     var retained = list<string>();
     var i: usize = 0;
     while i < deps.items.len() {
-        const name = string.from(deps.items[i].bytes());
+        const name = valid_text.from_bytes(deps.items[i].bytes());
         if find_visible_binding(script, name) is index {
             retained.push(name);
         }
@@ -238,7 +239,7 @@ pub fn collect_node(source: []const u8, script: &const ScriptFacts, document: &c
     var locals = list<string>();
     var i: usize = 0;
     while i < loop_locals.len() {
-        locals.push(string.from(loop_locals[i].bytes()));
+        locals.push(valid_text.from_bytes(loop_locals[i].bytes()));
         i = i + 1;
     }
     var work = list<NodeTask>();
@@ -268,7 +269,7 @@ pub fn collect_node(source: []const u8, script: &const ScriptFacts, document: &c
                     }
                     .for_loop(value) => {
                         collect_expression(source, value.iterable_expr, script, document, &locals, deps, options);
-                        locals.push(string.from(source[value.item_name.start..value.item_name.end]));
+                        locals.push(valid_text.from_bytes(source[value.item_name.start..value.item_name.end]));
                         work.push(.leave_loop);
                         queue_loop(&work, &value);
                     }

@@ -126,7 +126,7 @@ fn decode_callback(value: &const Value): CallbackRegistrationFacts ! ScriptDecod
 
 fn decode_props(value: &const Value): ?PropsFacts ! ScriptDecodeError {
     switch value {
-        .null_value => {
+        .null => {
             const empty: ?PropsFacts = none;
             return empty;
         }
@@ -156,7 +156,7 @@ fn empty_state(): StateFacts {
 
 fn decode_state(value: &const Value): StateFacts ! ScriptDecodeError {
     return switch value {
-        .null_value => empty_state();
+        .null => empty_state();
         .object(object) => StateFacts {
             helpers: try validation.default_records<HelperFacts>(&object, "helpers", decode_helper),
             mutations: try validation.default_records<MutationFacts>(&object, "mutations", decode_mutation),

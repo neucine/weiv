@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: expression source + facts -> append stable canonical paths and unique leaf IDs.
 import { Span } from .compiler.source;
 import { ScriptFacts } from .compiler.sema.script_facts;
@@ -73,7 +74,7 @@ fn ensure_chain(table: &TrackedPaths, path: string, root_name: string, kind: Tra
     var end: usize = 0;
     while end <= bytes.len() {
         if end == bytes.len() or bytes[end] == 46 {
-            const prefix = string.from(bytes[..end]);
+            const prefix = valid_text.from_bytes(bytes[..end]);
             var id: usize = 0;
             if table.find_path(prefix) is existing {
                 id = existing;
@@ -124,7 +125,7 @@ pub fn collect(source: []const u8, span: Span, script: &const ScriptFacts, docum
         while i < bytes.len() and ident_continue(bytes[i]) {
             i = i + 1;
         }
-        const name = string.from(bytes[start..i]);
+        const name = valid_text.from_bytes(bytes[start..i]);
         if keyword(name) or property(bytes, start) {
             continue;
         }
@@ -185,7 +186,7 @@ pub fn collect(source: []const u8, span: Span, script: &const ScriptFacts, docum
         }
         if segments > 0 {
             if kind is actual {
-                append_unique(ids, ensure_chain(table, string.from(canonical.view()), name, actual));
+                append_unique(ids, ensure_chain(table, valid_text.from_bytes(canonical.view()), name, actual));
             }
         }
     }

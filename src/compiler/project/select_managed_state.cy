@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: direct imported module writes -> publisher-backed component subscriptions.
 import { BrowserComponent } from .compiler.backend.browser.component;
 import { CellSelection, ManagedSubscription } from .compiler.backend.browser.emit.cell_selection;
@@ -8,7 +9,7 @@ import { ProjectDiagnostic, location } from .compiler.project.diagnostics;
 import { Span } from .compiler.source;
 import std.fs;
 import std.json;
-import std.mem;
+import std.slice;
 import { Value } from std.json;
 import { ScriptDecodeError } from .compiler.sema.script_json;
 import .compiler.sema.script_json as validation;
@@ -115,13 +116,13 @@ fn has_dependency(targets: &const List<ManagedTarget>, path: string, name: strin
 }
 
 fn owned(root: string, path: string): bool {
-    if not mem.starts_with(path.bytes(), root.bytes()) or path.bytes().len() <= root.bytes().len() {
+    if not slice.starts_with(path.bytes(), root.bytes()) or path.bytes().len() <= root.bytes().len() {
         return false;
     }
     const next = path.bytes()[root.bytes().len()];
     return (next == 47 or next == 92) and
-    mem.index_of(path.bytes(), "/node_modules/".bytes()) is none and
-    mem.index_of(path.bytes(), "\\node_modules\\".bytes()) is none;
+    slice.index_of(path.bytes(), "/node_modules/".bytes()) is none and
+    slice.index_of(path.bytes(), "\\node_modules\\".bytes()) is none;
 }
 
 fn referenced_expression(component: &const BrowserComponent, binding: string): ?Span {
@@ -182,7 +183,7 @@ fn external_subscription_unverified(path: string, root: string): bool ! ManagedS
         }
     }
     var pending = list<string>();
-    pending.push(string.from(root.bytes()));
+    pending.push(valid_text.from_bytes(root.bytes()));
     var visited = list<string>();
     while pending.len() > 0 {
         const name = pending.pop();
@@ -197,7 +198,7 @@ fn external_subscription_unverified(path: string, root: string): bool ! ManagedS
         if seen {
             continue;
         }
-        visited.push(string.from(name.bytes()));
+        visited.push(valid_text.from_bytes(name.bytes()));
         i = 0;
         while i < bindings.len() {
             const binding = &bindings[i];
@@ -217,7 +218,7 @@ fn external_subscription_unverified(path: string, root: string): bool ! ManagedS
                         return true;
                     }
                     if local and dependency_kind == "function" {
-                        pending.push(string.from(dependency.bytes()));
+                        pending.push(valid_text.from_bytes(dependency.bytes()));
                     }
                 }
             }
@@ -261,7 +262,7 @@ fn reflective_dependency(path: string, state_name: string): ?string ! ManagedSel
             if reads_state {
                 for call in binding.calls {
                     if call == "Reflect.apply" {
-                        return string.from(call.bytes());
+                        return valid_text.from_bytes(call.bytes());
                     }
                 }
             }
@@ -289,8 +290,8 @@ fn add_managed_subscription(selection: &CellSelection, component_module: string,
     }
     selection.managed_subscriptions.push(ManagedSubscription {
         specifier: relative_output(component_module, publisher),
-        name: string.from(name.bytes()),
-        binding: string.from(binding.bytes())
+        name: valid_text.from_bytes(name.bytes()),
+        binding: valid_text.from_bytes(binding.bytes())
     });
 }
 
@@ -325,8 +326,8 @@ fn add_dependency_closure(path: string, root: string, publisher: string, subscri
     }
     var pending = list<ExportLookup>();
     pending.push(ExportLookup {
-        path: string.from(path.bytes()),
-        name: string.from(root.bytes())
+        path: valid_text.from_bytes(path.bytes()),
+        name: valid_text.from_bytes(root.bytes())
     });
     var visited = list<ExportLookup>();
     while pending.len() > 0 {
@@ -343,8 +344,8 @@ fn add_dependency_closure(path: string, root: string, publisher: string, subscri
             continue;
         }
         visited.push(ExportLookup {
-            path: string.from(lookup.path.bytes()),
-            name: string.from(lookup.name.bytes())
+            path: valid_text.from_bytes(lookup.path.bytes()),
+            name: valid_text.from_bytes(lookup.name.bytes())
         });
         var binding_index: ?usize = none;
         i = 0;
@@ -386,17 +387,17 @@ fn add_dependency_closure(path: string, root: string, publisher: string, subscri
                     };
                     const entry = &entries[module_index];
                     targets.push(ManagedTarget {
-                        source_path: string.from(path.bytes()),
-                        module_path: string.from(entry.output.bytes()),
-                        publisher_path: string.from(entry.publisher.bytes()),
-                        name: string.from(dependency.bytes()),
-                        binding: string.from(dependency.bytes()),
+                        source_path: valid_text.from_bytes(path.bytes()),
+                        module_path: valid_text.from_bytes(entry.output.bytes()),
+                        publisher_path: valid_text.from_bytes(entry.publisher.bytes()),
+                        name: valid_text.from_bytes(dependency.bytes()),
+                        binding: valid_text.from_bytes(dependency.bytes()),
                         unverified_assignment: false
                     });
                 }
                 pending.push(ExportLookup {
-                    path: string.from(path.bytes()),
-                    name: string.from(dependency.bytes())
+                    path: valid_text.from_bytes(path.bytes()),
+                    name: valid_text.from_bytes(dependency.bytes())
                 });
             }
         }
@@ -469,14 +470,14 @@ fn assignment_unverified(path: string, name: string): bool ! ManagedSelectionErr
 fn published_local(path: string, name: string): PublishedLocal ! ManagedSelectionError {
     var pending = list<ExportLookup>();
     pending.push(ExportLookup {
-        path: string.from(path.bytes()),
-        name: string.from(name.bytes())
+        path: valid_text.from_bytes(path.bytes()),
+        name: valid_text.from_bytes(name.bytes())
     });
     var visited = list<ExportLookup>();
-    var owner_path = string.from("".bytes());
-    var owner_name = string.from("".bytes());
+    var owner_path = valid_text.from_bytes("".bytes());
+    var owner_name = valid_text.from_bytes("".bytes());
     var owner_managed = false;
-    var owner_value_kind = string.from("".bytes());
+    var owner_value_kind = valid_text.from_bytes("".bytes());
     var found = false;
     var ambiguous = false;
     while pending.len() > 0 {
@@ -492,8 +493,8 @@ fn published_local(path: string, name: string): PublishedLocal ! ManagedSelectio
         }
         if not seen {
             visited.push(ExportLookup {
-                path: string.from(lookup.path.bytes()),
-                name: string.from(lookup.name.bytes())
+                path: valid_text.from_bytes(lookup.path.bytes()),
+                name: valid_text.from_bytes(lookup.name.bytes())
             });
             const source = fs.read_file(lookup.path) catch (code) {
                 throw ManagedSelectionError.read_failure;
@@ -538,7 +539,7 @@ fn published_local(path: string, name: string): PublishedLocal ! ManagedSelectio
                                     const binding = &bindings[binding_index];
                                     if binding.name == local {
                                         has_binding = true;
-                                        owner_value_kind = string.from(binding.value_kind.bytes());
+                                        owner_value_kind = valid_text.from_bytes(binding.value_kind.bytes());
                                         if (binding.declaration_kind == "let" or binding.declaration_kind == "const") and
                                         binding.value_kind != "function" and binding.value_kind != "class" and not dynamic_access {
                                             managed_value = true;
@@ -550,8 +551,8 @@ fn published_local(path: string, name: string): PublishedLocal ! ManagedSelectio
                                     if found and (owner_path != lookup.path or owner_name != local) {
                                         ambiguous = true;
                                     }
-                                    owner_path = string.from(lookup.path.bytes());
-                                    owner_name = string.from(local.bytes());
+                                    owner_path = valid_text.from_bytes(lookup.path.bytes());
+                                    owner_name = valid_text.from_bytes(local.bytes());
                                     owner_managed = managed_value;
                                     found = true;
                                 }
@@ -560,8 +561,8 @@ fn published_local(path: string, name: string): PublishedLocal ! ManagedSelectio
                                         if found and (owner_path != lookup.path or owner_name != local) {
                                             ambiguous = true;
                                         }
-                                        owner_path = string.from(lookup.path.bytes());
-                                        owner_name = string.from(local.bytes());
+                                        owner_path = valid_text.from_bytes(lookup.path.bytes());
+                                        owner_name = valid_text.from_bytes(local.bytes());
                                         owner_managed = true;
                                         owner_value_kind = "object";
                                         found = true;
@@ -578,7 +579,7 @@ fn published_local(path: string, name: string): PublishedLocal ! ManagedSelectio
                                     };
                                     pending.push(ExportLookup {
                                         path: target,
-                                        name: string.from(imported.bytes())
+                                        name: valid_text.from_bytes(imported.bytes())
                                     });
                                 }
                             }
@@ -596,7 +597,7 @@ fn published_local(path: string, name: string): PublishedLocal ! ManagedSelectio
                                     };
                                     pending.push(ExportLookup {
                                         path: target,
-                                        name: string.from(lookup.name.bytes())
+                                        name: valid_text.from_bytes(lookup.name.bytes())
                                     });
                                 }
                             }
@@ -634,7 +635,7 @@ fn published_local(path: string, name: string): PublishedLocal ! ManagedSelectio
 fn exported_names(path: string): List<string> !ManagedSelectionError {
     var output = list<string>();
     var pending = list<string>();
-    pending.push(string.from(path.bytes()));
+    pending.push(valid_text.from_bytes(path.bytes()));
     var visited = list<string>();
     while pending.len() > 0 {
         const current = pending.pop();
@@ -649,7 +650,7 @@ fn exported_names(path: string): List<string> !ManagedSelectionError {
         if seen {
             continue;
         }
-        visited.push(string.from(current.bytes()));
+        visited.push(valid_text.from_bytes(current.bytes()));
         const source = fs.read_file(current) catch (code) {
             throw ManagedSelectionError.read_failure;
         };
@@ -683,7 +684,7 @@ fn exported_names(path: string): List<string> !ManagedSelectionError {
                             j = j + 1;
                         }
                         if not duplicate {
-                            output.push(string.from(record.exported.bytes()));
+                            output.push(valid_text.from_bytes(record.exported.bytes()));
                         }
                     }
                     i = i + 1;
@@ -708,8 +709,8 @@ pub fn select_into(component: &const BrowserComponent, component_module: string,
     while i < script.imports.len() {
         const record = &script.imports[i];
         if record.kind == "namespace" and
-        (mem.starts_with(record.source.bytes(), "./".bytes()) or mem.starts_with(record.source.bytes(), "../".bytes())) and
-        not mem.ends_with(record.source.bytes(), ".weiv".bytes()) {
+        (slice.starts_with(record.source.bytes(), "./".bytes()) or slice.starts_with(record.source.bytes(), "../".bytes())) and
+        not slice.ends_with(record.source.bytes(), ".weiv".bytes()) {
             var selected: ?usize = none;
             var j: usize = 0;
             while j < selection.local_subscriptions.len() {
@@ -738,17 +739,17 @@ pub fn select_into(component: &const BrowserComponent, component_module: string,
                             throw ManagedSelectionError.invalid_path;
                         };
                         const entry = &entries[module_index];
-                        const publisher = string.from(entry.publisher.bytes());
+                        const publisher = valid_text.from_bytes(entry.publisher.bytes());
                         if managed {
                             add_managed_subscription(selection, component_module, publisher, record.local_name, published.name);
                             subscribed = true;
                             if not has_dependency(targets, published.path, published.name) {
                                 targets.push(ManagedTarget {
                                     source_path: published.path,
-                                    module_path: string.from(entry.output.bytes()),
+                                    module_path: valid_text.from_bytes(entry.output.bytes()),
                                     publisher_path: publisher,
-                                    name: string.from(published.name.bytes()),
-                                    binding: string.from(record.local_name.bytes()),
+                                    name: valid_text.from_bytes(published.name.bytes()),
+                                    binding: valid_text.from_bytes(record.local_name.bytes()),
                                     unverified_assignment: try assignment_unverified(published.path, published.name)
                                 });
                             }
@@ -764,8 +765,8 @@ pub fn select_into(component: &const BrowserComponent, component_module: string,
         }
         if record.imported_name is imported {
             if record.kind == "named" and
-            (mem.starts_with(record.source.bytes(), "./".bytes()) or mem.starts_with(record.source.bytes(), "../".bytes())) and
-            not mem.ends_with(record.source.bytes(), ".weiv".bytes()) {
+            (slice.starts_with(record.source.bytes(), "./".bytes()) or slice.starts_with(record.source.bytes(), "../".bytes())) and
+            not slice.ends_with(record.source.bytes(), ".weiv".bytes()) {
                 var selected: ?usize = none;
                 var j: usize = 0;
                 while j < selection.local_subscriptions.len() {
@@ -793,8 +794,8 @@ pub fn select_into(component: &const BrowserComponent, component_module: string,
                             throw ManagedSelectionError.invalid_path;
                         };
                         const entry = &entries[module_index];
-                        const emitted_path = string.from(entry.output.bytes());
-                        const publisher = string.from(entry.publisher.bytes());
+                        const emitted_path = valid_text.from_bytes(entry.output.bytes());
+                        const publisher = valid_text.from_bytes(entry.publisher.bytes());
                         const managed = published.managed and owned(managed_root, published.path);
                         if managed {
                             const local_publisher = relative_output(component_module, publisher);
@@ -805,15 +806,15 @@ pub fn select_into(component: &const BrowserComponent, component_module: string,
                             }
                             selection.managed_subscriptions.push(ManagedSubscription {
                                 specifier: local_publisher,
-                                name: string.from(local.bytes()),
-                                binding: string.from(record.local_name.bytes())
+                                name: valid_text.from_bytes(local.bytes()),
+                                binding: valid_text.from_bytes(record.local_name.bytes())
                             });
                             targets.push(ManagedTarget {
                                 source_path: published.path,
                                 module_path: emitted_path,
                                 publisher_path: publisher,
-                                name: string.from(local.bytes()),
-                                binding: string.from(record.local_name.bytes()),
+                                name: valid_text.from_bytes(local.bytes()),
+                                binding: valid_text.from_bytes(record.local_name.bytes()),
                                 unverified_assignment: try assignment_unverified(published.path, local)
                             });
                             try add_dependency_closure(published.path, local, publisher, true, selection, component_module, record.local_name, targets, entries);

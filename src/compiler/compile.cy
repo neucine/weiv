@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Coordinator operation: in-memory source + immutable imported manifests -> report.
 import { LirDocument } from .compiler.lower.lir;
 import { TemplateBindings } from .compiler.sema.template_bindings;
@@ -178,7 +179,7 @@ fn normalize_stage(report: &ComponentCompileReport): bool {
 fn script_stage(report: &ComponentCompileReport): bool {
     if report.sfc_document is sfc {
         const bytes = report.source.bytes();
-        const script = string.from(bytes[sfc.script.content_span.start..sfc.script.content_span.end]);
+        const script = valid_text.from_bytes(bytes[sfc.script.content_span.start..sfc.script.content_span.end]);
         const payload = analyze_raw(script, report.source_path) catch (code) {
             halt(report, CompilationStage.script_backend, code_script_backend(code), code_script_backend(code), none, SourceOrigin.script);
             return false;

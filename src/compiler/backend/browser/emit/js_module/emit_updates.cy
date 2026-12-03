@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: a non-structural render forest, evaluator plan and original graph -> updates.
 import { RenderDocument, RenderElement } from .compiler.backend.browser.render_tree.tree;
 import { RegionGraph, Region, RegionKind } from .compiler.backend.browser.region_graph;
@@ -174,9 +175,9 @@ fn static_value(source: []const u8, value: &const RenderElement, name: string): 
     var i: usize = 0;
     while i < value.attributes.len() {
         const attribute = &value.attributes[i];
-        if string.from(source[attribute.name.start..attribute.name.end]) == name {
+        if valid_text.from_bytes(source[attribute.name.start..attribute.name.end]) == name {
             if attribute.value is span {
-                return string.from(source[span.start..span.end]);
+                return valid_text.from_bytes(source[span.start..span.end]);
             }
             const present: ?string = "";
             return present;
@@ -345,7 +346,7 @@ pub fn emit(source: []const u8, tree: &const RenderDocument, plan: &const Evalua
                         const effect = &value.bind_effects[record.effect_index];
                         switch effect {
                             .bind(binding) => {
-                                const target = string.from(source[binding.name.start..binding.name.end]);
+                                const target = valid_text.from_bytes(source[binding.name.start..binding.name.end]);
                                 const ref = value.ref_id;
                                 const name = suffix(target);
                                 const call = emit_call(record, "scope");
@@ -426,7 +427,7 @@ pub fn emit(source: []const u8, tree: &const RenderDocument, plan: &const Evalua
                     const effect = &value.bind_effects[record.effect_index];
                     switch effect {
                         .bind(binding) => {
-                            target = string.from(source[binding.name.start..binding.name.end]);
+                            target = valid_text.from_bytes(source[binding.name.start..binding.name.end]);
                         }
                         _ => {
                             throw JavaScriptError.evaluator_plan_mismatch;
@@ -531,11 +532,11 @@ pub fn emit(source: []const u8, tree: &const RenderDocument, plan: &const Evalua
     }
     append(&functions, "\n");
     append(&functions, fragments.update_header());
-    append(&functions, string.from(calls.view()));
+    append(&functions, valid_text.from_bytes(calls.view()));
     append(&functions, fragments.update_footer());
     append(&functions, "\n");
     append(&functions, fragments.dirty_header());
-    append(&functions, string.from(dirty.view()));
+    append(&functions, valid_text.from_bytes(dirty.view()));
     append(&functions, fragments.dirty_footer());
-    return string.from(functions.view());
+    return valid_text.from_bytes(functions.view());
 }

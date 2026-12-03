@@ -1,10 +1,11 @@
+import .compiler.valid_text;
 // Operation: browser dependency graph and script facts -> local cell selection.
 import { BrowserComponent } from .compiler.backend.browser.component;
 import { CellSelection, LocalSubscription, ManagedSubscription } from .compiler.backend.browser.emit.cell_selection;
 import { is_props, is_imported } from .compiler.backend.browser.classify_tracked_roots;
 import { analyze_module_state_raw } from .ffi.script_backend;
 import std.json;
-import std.mem;
+import std.slice;
 import { Value } from std.json;
 import { ScriptDecodeError } from .compiler.sema.script_json;
 import .compiler.sema.script_json as validation;
@@ -100,12 +101,12 @@ fn has_local_subscription(selection: &const CellSelection, name: string, binding
 
 fn add_local(selection: &CellSelection, name: string, binding: string, guarded_alias: bool): void {
     if not has_local_name(selection, name) {
-        selection.local_names.push(string.from(name.bytes()));
+        selection.local_names.push(valid_text.from_bytes(name.bytes()));
     }
     if not has_local_subscription(selection, name, binding) {
         selection.local_subscriptions.push(LocalSubscription {
-            name: string.from(name.bytes()),
-            binding: string.from(binding.bytes()),
+            name: valid_text.from_bytes(name.bytes()),
+            binding: valid_text.from_bytes(binding.bytes()),
             publisher_backed: false,
             guarded_alias: guarded_alias
         });
@@ -115,8 +116,8 @@ fn add_local(selection: &CellSelection, name: string, binding: string, guarded_a
 fn add_dependency_subscription(selection: &CellSelection, name: string, binding: string): void {
     if not has_local_subscription(selection, name, binding) {
         selection.local_subscriptions.push(LocalSubscription {
-            name: string.from(name.bytes()),
-            binding: string.from(binding.bytes()),
+            name: valid_text.from_bytes(name.bytes()),
+            binding: valid_text.from_bytes(binding.bytes()),
             publisher_backed: false,
             guarded_alias: false
         });
@@ -147,7 +148,7 @@ fn native_container(binding: &const LocalDependency): bool {
 fn native_container_names(component: &const BrowserComponent): List<string> {
     var names = list<string>();
     const span = component.unit.sfc_document.script.content_span;
-    const source = string.from(component.unit.source.bytes()[span.start..span.end]);
+    const source = valid_text.from_bytes(component.unit.source.bytes()[span.start..span.end]);
     const raw = analyze_module_state_raw(source, component.unit.source_path) catch (code) {
         return names;
     };
@@ -161,7 +162,7 @@ fn native_container_names(component: &const BrowserComponent): List<string> {
             };
             for binding in bindings {
                 if native_container(&binding) {
-                    names.push(string.from(binding.name.bytes()));
+                    names.push(valid_text.from_bytes(binding.name.bytes()));
                 }
             }
         }
@@ -181,7 +182,7 @@ fn is_native_name(names: &const List<string>, name: string): bool {
 
 fn add_dependency_closure(component: &const BrowserComponent, selection: &CellSelection): void {
     const span = component.unit.sfc_document.script.content_span;
-    const source = string.from(component.unit.source.bytes()[span.start..span.end]);
+    const source = valid_text.from_bytes(component.unit.source.bytes()[span.start..span.end]);
     const raw = analyze_module_state_raw(source, component.unit.source_path) catch (code) {
         return;
     };
@@ -208,8 +209,8 @@ fn add_dependency_closure(component: &const BrowserComponent, selection: &CellSe
     while i < selection.local_subscriptions.len() {
         const subscription = &selection.local_subscriptions[i];
         pending.push(DependencyLookup {
-            name: string.from(subscription.name.bytes()),
-            binding: string.from(subscription.binding.bytes())
+            name: valid_text.from_bytes(subscription.name.bytes()),
+            binding: valid_text.from_bytes(subscription.binding.bytes())
         });
         i = i + 1;
     }
@@ -229,8 +230,8 @@ fn add_dependency_closure(component: &const BrowserComponent, selection: &CellSe
             }
             if not duplicate {
                 pending.push(DependencyLookup {
-                    name: string.from(name.bytes()),
-                    binding: string.from(name.bytes())
+                    name: valid_text.from_bytes(name.bytes()),
+                    binding: valid_text.from_bytes(name.bytes())
                 });
             }
             dependency_index = dependency_index + 1;
@@ -251,7 +252,7 @@ fn add_dependency_closure(component: &const BrowserComponent, selection: &CellSe
         if seen {
             continue;
         }
-        visited.push(string.from(lookup.name.bytes()));
+        visited.push(valid_text.from_bytes(lookup.name.bytes()));
         var binding_index: ?usize = none;
         j = 0;
         while j < bindings.len() {
@@ -273,12 +274,12 @@ fn add_dependency_closure(component: &const BrowserComponent, selection: &CellSe
             }
             var reads = list<string>();
             for dependency in binding.reads {
-                reads.push(string.from(dependency.bytes()));
+                reads.push(valid_text.from_bytes(dependency.bytes()));
             }
             for assignment in assignments {
                 if assignment.target == lookup.name {
                     for dependency in assignment.value.reads {
-                        reads.push(string.from(dependency.bytes()));
+                        reads.push(valid_text.from_bytes(dependency.bytes()));
                     }
                 }
             }
@@ -307,13 +308,13 @@ fn add_dependency_closure(component: &const BrowserComponent, selection: &CellSe
                 if local {
                     add_local(selection, dependency, lookup.binding, guarded_alias);
                     pending.push(DependencyLookup {
-                        name: string.from(dependency.bytes()),
-                        binding: string.from(lookup.binding.bytes())
+                        name: valid_text.from_bytes(dependency.bytes()),
+                        binding: valid_text.from_bytes(lookup.binding.bytes())
                     });
                 } else if helper {
                     pending.push(DependencyLookup {
-                        name: string.from(dependency.bytes()),
-                        binding: string.from(lookup.binding.bytes())
+                        name: valid_text.from_bytes(dependency.bytes()),
+                        binding: valid_text.from_bytes(lookup.binding.bytes())
                     });
                 }
             }
@@ -369,7 +370,7 @@ fn used_as_template_assignment_source(component: &const BrowserComponent, name: 
                 while i < bytes.len() and (bytes[i] == 32 or bytes[i] == 9 or bytes[i] == 10) {
                     i = i + 1;
                 }
-                if i + name.bytes().len() <= bytes.len() and string.from(bytes[i..i + name.bytes().len()]) == name {
+                if i + name.bytes().len() <= bytes.len() and valid_text.from_bytes(bytes[i..i + name.bytes().len()]) == name {
                     return true;
                 }
             }
@@ -388,10 +389,10 @@ pub fn select_into(component: &const BrowserComponent, selection: &CellSelection
         const imported = is_imported(script, binding.name);
         if binding.template_visible and (binding.kind == "mutable" or binding.kind == "immutable") and not imported and not is_props(script, binding.name) and not is_native_name(&native_names, binding.name) {
             if used_by_region(component, binding.name) or (binding.kind == "mutable" and used_by_template_expression(component, binding.name)) or (binding.kind == "immutable" and used_as_template_assignment_source(component, binding.name)) {
-                selection.local_names.push(string.from(binding.name.bytes()));
+                selection.local_names.push(valid_text.from_bytes(binding.name.bytes()));
                 selection.local_subscriptions.push({
-                    name: string.from(binding.name.bytes()),
-                    binding: string.from(binding.name.bytes()),
+                    name: valid_text.from_bytes(binding.name.bytes()),
+                    binding: valid_text.from_bytes(binding.name.bytes()),
                     publisher_backed: false,
                     guarded_alias: false
                 });
@@ -402,10 +403,10 @@ pub fn select_into(component: &const BrowserComponent, selection: &CellSelection
     i = 0;
     while i < script.imports.len() {
         const record = &script.imports[i];
-        if record.local_name.bytes().len() > 0 and not mem.ends_with(record.source.bytes(), ".weiv".bytes()) and used_by_region(component, record.local_name) {
+        if record.local_name.bytes().len() > 0 and not slice.ends_with(record.source.bytes(), ".weiv".bytes()) and used_by_region(component, record.local_name) {
             selection.local_subscriptions.push({
-                name: string.from(record.local_name.bytes()),
-                binding: string.from(record.local_name.bytes()),
+                name: valid_text.from_bytes(record.local_name.bytes()),
+                binding: valid_text.from_bytes(record.local_name.bytes()),
                 publisher_backed: false,
                 guarded_alias: false
             });

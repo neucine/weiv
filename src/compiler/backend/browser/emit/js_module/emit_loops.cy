@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: keyed generic loops over fixed DOM body nodes -> lifecycle helpers.
 import { RenderDocument, RenderForLoop, RenderComponent } from .compiler.backend.browser.render_tree.tree;
 import { EvaluatorPlan, EvaluatorSite } from .compiler.backend.browser.emit.evaluator_plan;
@@ -13,8 +14,8 @@ fn emit_component_entry(source: []const u8, value: &const RenderForLoop, compone
     const start = value.start_ref_id;
     const end = value.end_ref_id;
     const state = value.state_ref_id;
-    const item = string.from(source[value.item_name.start..value.item_name.end]);
-    const tag = string.from(source[component.tag_name.start..component.tag_name.end]);
+    const item = valid_text.from_bytes(source[value.item_name.start..value.item_name.end]);
+    const tag = valid_text.from_bytes(source[component.tag_name.start..component.tag_name.end]);
     const has_props = component.bind_effects.len() > 0;
     const has_handlers = component.event_effects.len() > 0;
     const has_slots = component.slot_provisions.len() > 0;
@@ -102,7 +103,7 @@ pub fn emit(source: []const u8, tree: &const RenderDocument, scope: string, plan
                 const start = value.start_ref_id;
                 const end = value.end_ref_id;
                 const state = value.state_ref_id;
-                const item = string.from(source[value.item_name.start..value.item_name.end]);
+                const item = valid_text.from_bytes(source[value.item_name.start..value.item_name.end]);
                 const index = plan.find(id, EvaluatorSite.iterable, 0);
                 if index is none {
                     throw JavaScriptError.evaluator_plan_mismatch;
@@ -114,7 +115,7 @@ pub fn emit(source: []const u8, tree: &const RenderDocument, scope: string, plan
                     switch child_payload {
                         .component(component) => {
                             try emit_component_entry(source, &value, &component, child_id, plan, iterable, &out);
-                            return string.from(out.view());
+                            return valid_text.from_bytes(out.view());
                         }
                         _ => {}
                     }
@@ -136,7 +137,7 @@ pub fn emit(source: []const u8, tree: &const RenderDocument, scope: string, plan
         }
         id = id + 1;
     }
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }
 
 pub fn updates(tree: &const RenderDocument): string {
@@ -153,7 +154,7 @@ pub fn updates(tree: &const RenderDocument): string {
         }
         id = id + 1;
     }
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }
 
 pub fn destroy(tree: &const RenderDocument, selected: usize): string {
@@ -170,5 +171,5 @@ pub fn destroy(tree: &const RenderDocument, selected: usize): string {
         }
         id = id + 1;
     }
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }

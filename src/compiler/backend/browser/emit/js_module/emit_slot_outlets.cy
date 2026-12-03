@@ -1,3 +1,4 @@
+import .compiler.valid_text;
 // Operation: slot outlet fallback and supplied slot handle -> DOM lifecycle helpers.
 import { RenderDocument } from .compiler.backend.browser.render_tree.tree;
 import { EvaluatorPlan } from .compiler.backend.browser.emit.evaluator_plan;
@@ -50,7 +51,7 @@ pub fn emit(source: []const u8, tree: &const RenderDocument, scope: string, plan
         }
         id = id + 1;
     }
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }
 
 pub fn updates(source: []const u8, tree: &const RenderDocument, plan: &const EvaluatorPlan, selected: ?usize): string ! JavaScriptError {
@@ -72,7 +73,7 @@ pub fn updates(source: []const u8, tree: &const RenderDocument, plan: &const Eva
                 append(&out, $"function updateRegion_slot_{handle}(instance, scope, refs) \{\n  const __next_slot_{handle} = ");
                 if value.name is span {
                     append(&out, "instance.slots?.[");
-                    emit_string(string.from(source[span.start..span.end]), &out);
+                    emit_string(valid_text.from_bytes(source[span.start..span.end]), &out);
                     append(&out, "];\n");
                 } else {
                     append(&out, "instance.slots?.default;\n");
@@ -85,7 +86,7 @@ pub fn updates(source: []const u8, tree: &const RenderDocument, plan: &const Eva
         }
         id = id + 1;
     }
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }
 
 pub fn destroy(tree: &const RenderDocument, selected: usize): string {
@@ -102,5 +103,5 @@ pub fn destroy(tree: &const RenderDocument, selected: usize): string {
         }
         id = id + 1;
     }
-    return string.from(out.view());
+    return valid_text.from_bytes(out.view());
 }

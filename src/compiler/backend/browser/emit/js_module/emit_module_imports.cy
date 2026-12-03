@@ -1,8 +1,9 @@
+import .compiler.valid_text;
 // Operation: script import facts + explicit overrides -> reference-compatible module imports.
 import { ScriptFacts, ScriptImport } from .compiler.sema.script_facts;
 import { ImportOverride } from .compiler.backend.browser.emit.javascript_module;
 import { append } from .compiler.backend.browser.emit.js_module.write_javascript;
-import std.mem;
+import std.slice;
 
 pub fn should_preserve(record: &const ScriptImport, script: &const ScriptFacts): bool {
     if record.kind == "side_effect" {
@@ -20,20 +21,20 @@ pub fn should_preserve(record: &const ScriptImport, script: &const ScriptFacts):
 }
 pub fn rewrite_extension(source: string): string {
     const bytes = source.bytes();
-    if mem.ends_with(bytes, ".ts".bytes()) {
-        const stem = string.from(bytes[..bytes.len() - 3]);
+    if slice.ends_with(bytes, ".ts".bytes()) {
+        const stem = valid_text.from_bytes(bytes[..bytes.len() - 3]);
         return $"{stem}.js";
     }
-    if mem.ends_with(bytes, ".mts".bytes()) {
-        const stem = string.from(bytes[..bytes.len() - 4]);
+    if slice.ends_with(bytes, ".mts".bytes()) {
+        const stem = valid_text.from_bytes(bytes[..bytes.len() - 4]);
         return $"{stem}.mjs";
     }
     return source;
 }
 pub fn direct_specifier(source: string): string {
     const bytes = source.bytes();
-    if mem.ends_with(bytes, ".weiv".bytes()) {
-        const stem = string.from(bytes[..bytes.len() - 5]);
+    if slice.ends_with(bytes, ".weiv".bytes()) {
+        const stem = valid_text.from_bytes(bytes[..bytes.len() - 5]);
         return $"{stem}.mjs";
     }
     return rewrite_extension(source);
@@ -56,7 +57,7 @@ pub fn emit(script: &const ScriptFacts, overrides: &const List<ImportOverride>):
                 o = o + 1;
             }
             var specifier = rewrite_extension(record.source);
-            const component = mem.ends_with(record.source.bytes(), ".weiv".bytes());
+            const component = slice.ends_with(record.source.bytes(), ".weiv".bytes());
             if component {
                 specifier = direct_specifier(record.source);
             }
@@ -86,5 +87,5 @@ pub fn emit(script: &const ScriptFacts, overrides: &const List<ImportOverride>):
     if output.len() > 0 {
         output.push(10);
     }
-    return string.from(output.view());
+    return valid_text.from_bytes(output.view());
 }
