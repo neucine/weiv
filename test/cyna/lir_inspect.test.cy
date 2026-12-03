@@ -19,7 +19,7 @@ fn lf_lines(text: string): string {
             bytes.push(byte);
         }
     }
-    return string.from(bytes.view());
+    return valid_text.from_bytes(bytes.view());
 }
 
 test "AST and SIR inspectors format repository component as reference text" {
