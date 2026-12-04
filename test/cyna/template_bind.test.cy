@@ -165,6 +165,32 @@ test "properties quotes keywords spread and template strings follow lexical cont
     assert(result.expressions[0].references[2].name == "emit");
 }
 
+test "callable values require a call outside event and callback bindings" {
+    const script = helper_script(false, false);
+    const catalogs: ComponentManifests = {
+        entries: list<ComponentSlotManifest>()
+    };
+    const invalid = bind_with(
+        "<section #if=\"helper\">{{helper}}</section><p #for=\"item in helper\">{{item}}</p><p>{{invoke(helper)}}</p><button @click=\"helper\"></button><Child :onReady=\"helper\"/>",
+        &script,
+        &catalogs
+    );
+    assert(count_kind(&invalid, "callable.missing_call") == 3);
+    for diagnostic in invalid.diagnostics {
+        if diagnostic.kind == "callable.missing_call" {
+            assert(diagnostic.severity == "error");
+            assert(diagnostic.name == "helper");
+        }
+    }
+
+    const valid = bind_with(
+        "<section #if=\"helper()\">{{helper()}}</section><p #for=\"item in helper()\">{{item}}</p><p>{{invoke(helper)}}</p><button @click=\"helper\"></button><Child :onReady=\"helper\"/>",
+        &script,
+        &catalogs
+    );
+    assert(count_kind(&valid, "callable.missing_call") == 0);
+}
+
 test "loop iterable binds before aliases and aliases expire at subtree end" {
     const names: [1]string = ["items"];
     const result = basic("<p #for=\"item in items\">{{item}}</p>{{item}}", names[..1]);
@@ -252,7 +278,7 @@ test "helper warning priority and first-occurrence dedup match Zig" {
     assert(count_kind(&result, "helper.external_state") == 1);
     assert(count_kind(&result, "helper.side_effects") == 0);
     const later = bind_with("{{helper + helper()}}", &script, &catalogs);
-    assert(later.diagnostics.len() == 0);
+    assert(count_kind(&later, "callable.missing_call") == 1);
     assert(later.expressions[0].references[0].call);
     const effects = helper_script(false, true);
     const effect_result = bind_with("{{helper()}}", &effects, &catalogs);

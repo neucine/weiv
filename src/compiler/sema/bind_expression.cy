@@ -2,7 +2,7 @@ import .compiler.valid_text;
 // Operation: expression bytes + lexical/script facts -> references and binding diagnostics.
 import { Span } from .compiler.source;
 import { ScriptFacts } from .compiler.sema.script_facts;
-import { ExpressionReference, ExpressionFacts, TemplateBindingDiagnostic } from .compiler.sema.template_bindings;
+import { ExpressionReference, ExpressionFacts, ExpressionUsage, TemplateBindingDiagnostic } from .compiler.sema.template_bindings;
 import { LoopScope } from .compiler.sema.binding_context;
 import .compiler.sema.binding_context as context;
 
@@ -64,7 +64,40 @@ fn helper_warning(name: string, span: Span, script: &const ScriptFacts, diagnost
     }
 }
 
-pub fn bind(source: []const u8, expression: Span, script: &const ScriptFacts, scopes: &const List<LoopScope>, diagnostics: &List<TemplateBindingDiagnostic>): ExpressionFacts {
+fn requires_called_value(usage: ExpressionUsage): bool {
+    return switch usage {
+        ExpressionUsage.interpolation => true;
+        ExpressionUsage.condition => true;
+        ExpressionUsage.iterable => true;
+        ExpressionUsage.attribute => false;
+        ExpressionUsage.event => false;
+    };
+}
+
+fn callable(name: string, script: &const ScriptFacts): bool {
+    var i: usize = 0;
+    while i < script.bindings.len() {
+        const binding = &script.bindings[i];
+        if binding.template_visible and binding.name == name {
+            return binding.callable;
+        }
+        i = i + 1;
+    }
+    return false;
+}
+
+fn argument_value(bytes: []const u8, start: usize): bool {
+    var i = start;
+    while i > 0 {
+        i = i - 1;
+        if not space(bytes[i]) {
+            return bytes[i] == 40 or bytes[i] == 44 or bytes[i] == 91;
+        }
+    }
+    return false;
+}
+
+pub fn bind(source: []const u8, expression: Span, usage: ExpressionUsage, script: &const ScriptFacts, scopes: &const List<LoopScope>, diagnostics: &List<TemplateBindingDiagnostic>): ExpressionFacts {
     const bytes = source[expression.start..expression.end];
     var references = list<ExpressionReference>();
     var seen = list<string>();
@@ -139,6 +172,14 @@ pub fn bind(source: []const u8, expression: Span, script: &const ScriptFacts, sc
                     };
                     if call {
                         helper_warning(name, location, script, diagnostics);
+                    } else if requires_called_value(usage) and callable(name, script) and not argument_value(bytes, start) {
+                        context.diagnostic(
+                            diagnostics,
+                            "callable.missing_call",
+                            name,
+                            $"Template function `{name}` is used as a value; call it as `{name}()` in this expression",
+                            location
+                        );
                     }
                     if not visible {
                         context.diagnostic(diagnostics, "unresolved_binding", name, "Unresolved template binding", location);

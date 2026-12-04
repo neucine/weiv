@@ -254,6 +254,32 @@ test "binding diagnostics remain nonfatal and retain template coordinates" {
     assert(found);
 }
 
+test "bare template function value is a fatal binding diagnostic" {
+    const script = "export interface Props {} export let props: Props; function findSelectedCase() { return null; }";
+    const template = "<p #if=\"findSelectedCase\">{{findSelectedCase().op}}</p>";
+    var report = compile(input(template, script));
+    if report.failure is failure {
+        assert(failure.stage == CompilationStage.binding);
+        assert(failure.code == "callable.missing_call");
+    } else {
+        assert(false);
+    }
+    var found = false;
+    for diagnostic in report.diagnostics {
+        if diagnostic.code == "callable.missing_call" {
+            assert(diagnostic.stage == CompilationStage.binding);
+            assert(diagnostic.origin == SourceOrigin.template);
+            assert(diagnostic.fatal);
+            if diagnostic.span is local {
+                assert(valid_text.from_bytes(template.bytes()[local.start..local.end]) == "findSelectedCase");
+            } else { assert(false); }
+            found = true;
+        }
+    }
+    assert(found);
+    expect_incomplete(&report);
+}
+
 test "lowering failure retains all preceding stages and exact error" {
     const report = failure(
         valid_input("<p slot:head/>"),

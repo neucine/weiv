@@ -1,0 +1,6 @@
+<template><section data-view="cases">Cases</section></template>
+
+<script lang="ts">
+  export interface Props {}
+  export let props: Props;
+</script>

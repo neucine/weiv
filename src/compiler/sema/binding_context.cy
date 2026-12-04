@@ -39,7 +39,7 @@ pub fn visible(name: string, script: &const ScriptFacts, scopes: &const List<Loo
 
 fn append_diagnostic(output: &List<TemplateBindingDiagnostic>, kind: string, name: string, message: string, span: Span, origin: BindingSource): void {
     var severity = "info";
-    if kind == "framework.reserved_binding" or kind == "unresolved_binding" or kind == "unresolved_component" {
+    if kind == "framework.reserved_binding" or kind == "unresolved_binding" or kind == "unresolved_component" or kind == "callable.missing_call" {
         severity = "error";
     } else if slice.starts_with(kind.bytes(), "slot.".bytes()) {
         severity = "error";

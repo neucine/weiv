@@ -237,8 +237,11 @@ fn bind_stage(report: &ComponentCompileReport, manifests: &const ComponentManife
                             code: diagnostic.kind,
                             message: diagnostic.message,
                             span: diagnostic.span,
-                            fatal: false
+                            fatal: diagnostic.kind == "callable.missing_call"
                         });
+                        if diagnostic.kind == "callable.missing_call" {
+                            fail(report, CompilationStage.binding, diagnostic.kind);
+                        }
                         i = i + 1;
                     }
                     report.template_bindings = result;

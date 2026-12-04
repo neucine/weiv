@@ -1,0 +1,23 @@
+<template>
+  <button @click="showCases">Show cases</button>
+  <div #if="activeTab === 'overview'">
+    <ConditionalOverview />
+  </div>
+  <div #else>
+    <ConditionalCases />
+  </div>
+</template>
+
+<script lang="ts">
+  import ConditionalCases from "./ConditionalCases.weiv";
+  import ConditionalOverview from "./ConditionalOverview.weiv";
+
+  export interface Props {}
+  export let props: Props;
+
+  let activeTab: "overview" | "cases" = "overview";
+
+  function showCases() {
+    activeTab = "cases";
+  }
+</script>

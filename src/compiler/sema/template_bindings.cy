@@ -12,6 +12,14 @@ pub struct ExpressionFacts {
     pub references: List<ExpressionReference>;
 }
 
+pub enum ExpressionUsage {
+    interpolation;
+    condition;
+    iterable;
+    attribute;
+    event;
+}
+
 pub struct ComponentRef {
     pub tag_name: string;
     pub resolved: bool;

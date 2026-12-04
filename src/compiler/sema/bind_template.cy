@@ -5,7 +5,7 @@ import { NormalizedDocument, NormalizedElement } from .compiler.parser.template.
 import { ScriptFacts } from .compiler.sema.script_facts;
 import { SlotManifest, SlotEntry } from .compiler.sema.slot_manifest;
 import { ComponentManifests } from .compiler.sema.component_manifests;
-import { TemplateBindings, ComponentRef, ExpressionFacts, TemplateBindingDiagnostic } from .compiler.sema.template_bindings;
+import { TemplateBindings, ComponentRef, ExpressionFacts, ExpressionUsage, TemplateBindingDiagnostic } from .compiler.sema.template_bindings;
 import { LoopScope } from .compiler.sema.binding_context;
 import .compiler.sema.binding_context as context;
 import .compiler.sema.bind_expression;
@@ -169,13 +169,13 @@ fn bind_element(source: []const u8, raw: &const TemplateDocument, normalized: &c
                 if binding.deprecated_syntax {
                     context.diagnostic(&output.diagnostics, "directive.deprecated_syntax", context.text(source, binding.name), "bind: is deprecated; use the canonical :name binding syntax", directive.span);
                 }
-                output.expressions.push(bind_expression.bind(source, binding.expression, script, scopes, &output.diagnostics));
+                output.expressions.push(bind_expression.bind(source, binding.expression, ExpressionUsage.attribute, script, scopes, &output.diagnostics));
             }
             .event(event) => {
                 if event.deprecated_syntax {
                     context.diagnostic(&output.diagnostics, "directive.deprecated_syntax", context.text(source, event.name), "on: is deprecated; use the canonical @event syntax", directive.span);
                 }
-                output.expressions.push(bind_expression.bind(source, event.expression, script, scopes, &output.diagnostics));
+                output.expressions.push(bind_expression.bind(source, event.expression, ExpressionUsage.event, script, scopes, &output.diagnostics));
             }
             .slot_assign(name) => {}
             _ => {
@@ -231,13 +231,13 @@ pub fn bind(source: []const u8, raw: &const TemplateDocument, normalized: &const
             .text(span) => {}
             .slot_outlet(raw_id) => {}
             .interpolation(expression) => {
-                output.expressions.push(bind_expression.bind(source, expression, script, &scopes, &output.diagnostics));
+                output.expressions.push(bind_expression.bind(source, expression, ExpressionUsage.interpolation, script, &scopes, &output.diagnostics));
             }
             .conditional(branch) => {
-                output.expressions.push(bind_expression.bind(source, branch.condition, script, &scopes, &output.diagnostics));
+                output.expressions.push(bind_expression.bind(source, branch.condition, ExpressionUsage.condition, script, &scopes, &output.diagnostics));
             }
             .for_loop(loop) => {
-                output.expressions.push(bind_expression.bind(source, loop.iterable_expr, script, &scopes, &output.diagnostics));
+                output.expressions.push(bind_expression.bind(source, loop.iterable_expr, ExpressionUsage.iterable, script, &scopes, &output.diagnostics));
                 scopes.push(LoopScope {
                     name: context.text(source, loop.item_name),
                     end: node.subtree_end
