@@ -38,13 +38,13 @@ pub fn emit(source: []const u8, tree: &const RenderDocument, scope: string, plan
         const payload = &tree.nodes[id].payload;
         switch payload {
             .slot_outlet(value) => {
-                try validate_fallback(tree, &value.fallback_children);
+                validate_fallback(tree, &value.fallback_children)!;
                 const start = value.start_ref_id;
                 const end = value.end_ref_id;
                 const handle = value.handle_ref_id;
                 append(&out, $"function createSlotFallbackFragment_{handle}(instance, scope) \{\n  const refs = instance.refs;\n  const fragment = document.createDocumentFragment();\n  fragment.__weiv_namespace = refs[{start}].parentNode?.localName === \"foreignObject\" ? undefined : refs[{start}].parentNode?.namespaceURI;\n");
-                try emit_nodes(source, tree, &value.fallback_children, scope, plan, &out, 1, "refs", "fragment", "instance.refresh()");
-                try emit_fixed_updates(source, tree, &value.fallback_children, plan, &out, "scope", "refs", "  ");
+                emit_nodes(source, tree, &value.fallback_children, scope, plan, &out, 1, "refs", "fragment", "instance.refresh()")!;
+                emit_fixed_updates(source, tree, &value.fallback_children, plan, &out, "scope", "refs", "  ")!;
                 append(&out, "  return fragment;\n}\n\n");
             }
             _ => {}
@@ -79,7 +79,7 @@ pub fn updates(source: []const u8, tree: &const RenderDocument, plan: &const Eva
                     append(&out, "instance.slots?.default;\n");
                 }
                 append(&out, $"  const __current_slot_{handle} = refs[{handle}];\n  if (__next_slot_{handle}) \{\n    if (__current_slot_{handle} && __current_slot_{handle} !== false) \{\n      __current_slot_{handle}.update();\n    \} else \{\n      refs[{handle}] = __next_slot_{handle}.mountIntoBoundary(refs[{start}], refs[{end}]);\n    \}\n  \} else \{\n    if (__current_slot_{handle} !== false) \{\n      if (__current_slot_{handle} && typeof __current_slot_{handle}.destroy === \"function\") \{ __current_slot_{handle}.destroy(); \}\n      refs[{handle}] = false;\n      replaceBetween(refs[{start}], refs[{end}], createSlotFallbackFragment_{handle}(instance, scope));\n    \}\n");
-                try emit_fixed_updates(source, tree, &value.fallback_children, plan, &out, "scope", "refs", "    ");
+                emit_fixed_updates(source, tree, &value.fallback_children, plan, &out, "scope", "refs", "    ")!;
                 append(&out, "  }\n}\n");
             }
             _ => {}

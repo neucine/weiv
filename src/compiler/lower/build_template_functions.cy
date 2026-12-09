@@ -60,7 +60,7 @@ pub fn append(output: &List<u8>, source: string, locals: &const List<string>, sc
         }
         if not shadowed {
             const value: Value = .string(name);
-            const key = json.encode(&value);
+            const key = json.stringify(&value, false);
             write(output, $"const {name}=__weiv_context[{key}];\n");
         }
         i = i + 1;
@@ -120,7 +120,7 @@ pub fn build(source: []const u8, inputs: &const TemplateFunctionInputs, include_
             if records.len() > 0 {
                 output.push(44);
             }
-            const range = try append(&output, expression, &input.locals, &inputs.script_names, input.argument);
+            const range = append(&output, expression, &input.locals, &inputs.script_names, input.argument)!;
             records.push(TemplateFunctionRecord {
                 generated: range,
                 template: input.expression

@@ -46,12 +46,12 @@ pub fn emit(source: []const u8, tree: &const RenderDocument, scope: string, plan
                 var slot: usize = 0;
                 while slot < value.slot_provisions.len() {
                     const provision = &value.slot_provisions[slot];
-                    try validate_children(tree, &provision.children);
+                    validate_children(tree, &provision.children)!;
                     const handle = value.handle_ref_id;
                     append(&out, $"function mountProjectedSlot_{handle}_{slot}(start, end, ownerInstance) \{\n  const instance = \{ refs: [], refresh: () => ownerInstance.refresh(), update: () => ownerInstance.update() \};\n  const refs = instance.refs;\n  const fragment = document.createDocumentFragment();\n  fragment.__weiv_namespace = start.parentNode?.localName === \"foreignObject\" ? undefined : start.parentNode?.namespaceURI;\n");
-                    try emit_nodes_into(source, tree, &provision.children, scope, plan, &out, "refs", "fragment", "instance.refresh()");
+                    emit_nodes_into(source, tree, &provision.children, scope, plan, &out, "refs", "fragment", "instance.refresh()")!;
                     append(&out, "  replaceBetween(start, end, fragment);\n  function update() {\n    const refs = instance.refs;\n    const scope = instance.refresh();\n");
-                    try emit_fixed_updates(source, tree, &provision.children, plan, &out, "scope", "refs", "    ");
+                    emit_fixed_updates(source, tree, &provision.children, plan, &out, "scope", "refs", "    ")!;
                     append(&out, "  }\n  function destroy() {\n    const refs = instance.refs;\n");
                     emit_destroy_nodes(tree, &provision.children, &out, 2, "refs");
                     append(&out, "  }\n  update();\n  return { update, destroy, start, end };\n}\n\n");

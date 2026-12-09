@@ -134,8 +134,8 @@ pub fn emit(source: []const u8, tree: &const RenderDocument, scope: string, plan
         const payload = &tree.nodes[id].payload;
         switch payload {
             .conditional(value) => {
-                try validate_branch(tree, &value.consequent);
-                try validate_branch(tree, &value.alternate);
+                validate_branch(tree, &value.consequent)!;
+                validate_branch(tree, &value.alternate)!;
                 const start = value.start_ref_id;
                 const end = value.end_ref_id;
                 const state = value.state_ref_id;
@@ -146,9 +146,9 @@ pub fn emit(source: []const u8, tree: &const RenderDocument, scope: string, plan
                 const call = emit_call(&plan.records[index], "scope");
                 append(&out, $"function createConditionalFragment_{start}(instance, scope, refs, isConsequent) \{\n  const fragment = document.createDocumentFragment();\n");
                 append(&out, $"  fragment.__weiv_namespace = refs[{start}].parentNode?.localName === \"foreignObject\" ? undefined : refs[{start}].parentNode?.namespaceURI;\n  if (isConsequent) \{\n");
-                try emit_nodes(source, tree, &value.consequent, scope, plan, &out, 2, "refs", "fragment", "scope");
+                emit_nodes(source, tree, &value.consequent, scope, plan, &out, 2, "refs", "fragment", "scope")!;
                 append(&out, "  } else {\n");
-                try emit_nodes(source, tree, &value.alternate, scope, plan, &out, 2, "refs", "fragment", "scope");
+                emit_nodes(source, tree, &value.alternate, scope, plan, &out, 2, "refs", "fragment", "scope")!;
                 append(&out, "  }\n  return fragment;\n}\n\n");
                 append(&out, $"function destroyConditionalBranch_{start}(instance, refs, wasConsequent) \{\n  if (wasConsequent) \{\n");
                 emit_destroy_nodes(tree, &value.consequent, &out, 2, "refs");
@@ -157,9 +157,9 @@ pub fn emit(source: []const u8, tree: &const RenderDocument, scope: string, plan
                 append(&out, "  }\n}\n\n");
                 append(&out, $"function updateConditional_{start}(instance, scope, refs) \{\n  const next = Boolean({call});\n");
                 append(&out, $"  if (refs[{state}] !== next) \{\n    const previous = refs[{state}];\n    destroyConditionalBranch_{start}(instance, refs, previous === true);\n    refs[{state}] = next;\n    replaceBetween(refs[{start}], refs[{end}], createConditionalFragment_{start}(instance, scope, refs, next));\n  \}\n  if (next) \{\n");
-                try emit_fixed_updates(source, tree, &value.consequent, plan, &out, "scope", "refs", "    ");
+                emit_fixed_updates(source, tree, &value.consequent, plan, &out, "scope", "refs", "    ")!;
                 append(&out, "  } else {\n");
-                try emit_fixed_updates(source, tree, &value.alternate, plan, &out, "scope", "refs", "    ");
+                emit_fixed_updates(source, tree, &value.alternate, plan, &out, "scope", "refs", "    ")!;
                 append(&out, "  }\n}\n\n");
             }
             _ => {}

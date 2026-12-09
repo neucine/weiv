@@ -17,11 +17,11 @@ pub fn emit(unit: &const ComponentUnit, evaluators: string, selection: &const Ce
     append(&out, fragments.setup_header());
     const bytes = unit.source.bytes();
     const script = valid_text.from_bytes(bytes[unit.sfc_document.script.content_span.start..unit.sfc_document.script.content_span.end]);
-    const names = try select(unit, selection);
+    const names = select(unit, selection)!;
     const payload = lower_cells_raw(script, unit.source_path, names, evaluators) catch (code) {
         throw JavaScriptError.backend_failure;
     };
-    append(&out, try decode(payload));
+    append(&out, decode(payload)!);
     append(&out, "\n");
     append(&out, "  const __weiv_scope = {__proto__: null};\n");
     if evaluators.bytes().len() > 0 {

@@ -82,22 +82,22 @@ struct Origin {
 }
 
 fn decode_text(value: &const Value): string ! ScriptDecodeError {
-    return try validation.text(value);
+    return validation.text(value)!;
 }
 
 fn decode_binding(value: &const Value): BindingFacts ! ScriptDecodeError {
     return switch value {
         .object(object) => BindingFacts {
-            name: try validation.text_field(&object, "name"),
-            declaration_kind: try validation.text_field(&object, "declaration_kind"),
-            value_kind: try validation.text_field(&object, "value_kind"),
-            alias: try validation.optional_text_field(&object, "alias"),
-            factory: try validation.optional_text_field(&object, "factory"),
-            reads: try validation.record_field<string>(&object, "reads", decode_text),
-            calls: try validation.record_field<string>(&object, "calls", decode_text),
-            globals: try validation.record_field<string>(&object, "globals", decode_text),
-            has_mutation: try validation.bool_field(&object, "has_mutation"),
-            retained_local_state: try validation.bool_field(&object, "retained_local_state")
+            name: validation.text_field(&object, "name")!,
+            declaration_kind: validation.text_field(&object, "declaration_kind")!,
+            value_kind: validation.text_field(&object, "value_kind")!,
+            alias: validation.optional_text_field(&object, "alias")!,
+            factory: validation.optional_text_field(&object, "factory")!,
+            reads: validation.record_field<string>(&object, "reads", decode_text)!,
+            calls: validation.record_field<string>(&object, "calls", decode_text)!,
+            globals: validation.record_field<string>(&object, "globals", decode_text)!,
+            has_mutation: validation.bool_field(&object, "has_mutation")!,
+            retained_local_state: validation.bool_field(&object, "retained_local_state")!
         };
         _ => {
             throw ScriptDecodeError.wrong_type;
@@ -108,11 +108,11 @@ fn decode_binding(value: &const Value): BindingFacts ! ScriptDecodeError {
 fn decode_export(value: &const Value): ExportFacts ! ScriptDecodeError {
     return switch value {
         .object(object) => ExportFacts {
-            exported: try validation.text_field(&object, "exported"),
-            kind: try validation.text_field(&object, "kind"),
-            local: try validation.optional_text_field(&object, "local"),
-            source: try validation.optional_text_field(&object, "source"),
-            imported: try validation.optional_text_field(&object, "imported")
+            exported: validation.text_field(&object, "exported")!,
+            kind: validation.text_field(&object, "kind")!,
+            local: validation.optional_text_field(&object, "local")!,
+            source: validation.optional_text_field(&object, "source")!,
+            imported: validation.optional_text_field(&object, "imported")!
         };
         _ => {
             throw ScriptDecodeError.wrong_type;
@@ -123,9 +123,9 @@ fn decode_export(value: &const Value): ExportFacts ! ScriptDecodeError {
 fn decode_import(value: &const Value): ImportFacts ! ScriptDecodeError {
     return switch value {
         .object(object) => ImportFacts {
-            local: try validation.text_field(&object, "local"),
-            imported: try validation.text_field(&object, "imported"),
-            source: try validation.text_field(&object, "source")
+            local: validation.text_field(&object, "local")!,
+            imported: validation.text_field(&object, "imported")!,
+            source: validation.text_field(&object, "source")!
         };
         _ => {
             throw ScriptDecodeError.wrong_type;
@@ -136,13 +136,13 @@ fn decode_import(value: &const Value): ImportFacts ! ScriptDecodeError {
 fn decode_assignment(value: &const Value): AssignmentFacts ! ScriptDecodeError {
     return switch value {
         .object(object) => AssignmentFacts {
-            target: try validation.text_field(&object, "target"),
-            path: try validation.optional_text_field(&object, "path"),
-            dynamic_path: try validation.bool_field(&object, "dynamic_path"),
-            operator: try validation.text_field(&object, "operator"),
-            projected: try validation.bool_field(&object, "projected"),
-            inputs: try validation.record_field<string>(&object, "inputs", decode_text),
-            value: try decode_binding(try validation.required(&object, "value"))
+            target: validation.text_field(&object, "target")!,
+            path: validation.optional_text_field(&object, "path")!,
+            dynamic_path: validation.bool_field(&object, "dynamic_path")!,
+            operator: validation.text_field(&object, "operator")!,
+            projected: validation.bool_field(&object, "projected")!,
+            inputs: validation.record_field<string>(&object, "inputs", decode_text)!,
+            value: decode_binding(validation.required(&object, "value")!)!
         };
         _ => {
             throw ScriptDecodeError.wrong_type;
@@ -153,11 +153,11 @@ fn decode_assignment(value: &const Value): AssignmentFacts ! ScriptDecodeError {
 fn decode_argument_flow(value: &const Value): ArgumentFlowFacts ! ScriptDecodeError {
     return switch value {
         .object(object) => ArgumentFlowFacts {
-            target: try validation.text_field(&object, "target"),
-            callee: try validation.text_field(&object, "callee"),
-            spread: try validation.bool_field(&object, "spread"),
-            indirect: try validation.bool_field(&object, "indirect"),
-            argument_index: try validation.unsigned(try validation.required(&object, "argument_index"), validation.offset_limit())
+            target: validation.text_field(&object, "target")!,
+            callee: validation.text_field(&object, "callee")!,
+            spread: validation.bool_field(&object, "spread")!,
+            indirect: validation.bool_field(&object, "indirect")!,
+            argument_index: validation.unsigned(validation.required(&object, "argument_index")!, validation.offset_limit())!
         };
         _ => {
             throw ScriptDecodeError.wrong_type;

@@ -48,21 +48,21 @@ fn emit_structural_helpers(source: []const u8, tree: &const RenderDocument, scop
                 push_structural_children(&work, &value.children);
             }
             .conditional(value) => {
-                append(out, try emit_conditionals(source, tree, scope, plan, visit.id));
+                append(out, emit_conditionals(source, tree, scope, plan, visit.id)!);
                 push_structural_children(&work, &value.alternate);
                 push_structural_children(&work, &value.consequent);
             }
             .for_loop(value) => {
-                append(out, try emit_loops(source, tree, scope, plan, visit.id));
+                append(out, emit_loops(source, tree, scope, plan, visit.id)!);
                 push_structural_children(&work, &value.body);
             }
             .slot_outlet(value) => {
-                append(out, try emit_slot_outlets(source, tree, scope, plan, visit.id));
+                append(out, emit_slot_outlets(source, tree, scope, plan, visit.id)!);
                 push_structural_children(&work, &value.fallback_children);
             }
             .component(value) => {
                 if visit.finish {
-                    append(out, try emit_projected_slots(source, tree, scope, plan, visit.id));
+                    append(out, emit_projected_slots(source, tree, scope, plan, visit.id)!);
                 } else {
                     work.push(StructuralVisit {
                         id: visit.id,
@@ -83,17 +83,17 @@ fn emit_structural_helpers(source: []const u8, tree: &const RenderDocument, scop
 
 pub fn emit(component: &const BrowserComponent, overrides: &const List<ImportOverride>): JavaScriptModule ! JavaScriptError {
     const selection = empty();
-    return try emit_with_selection(component, overrides, &selection);
+    return emit_with_selection(component, overrides, &selection)!;
 }
 
 pub fn emit_with_local_state(component: &const BrowserComponent, overrides: &const List<ImportOverride>): JavaScriptModule ! JavaScriptError {
     var selection = empty();
     select_into(component, &selection);
-    return try emit_with_selection(component, overrides, &selection);
+    return emit_with_selection(component, overrides, &selection)!;
 }
 
 pub fn emit_with_selection(component: &const BrowserComponent, overrides: &const List<ImportOverride>, selection: &const CellSelection): JavaScriptModule ! JavaScriptError {
-    try validate(&component.render_tree);
+    validate(&component.render_tree)!;
     const scope = compute(component.unit.source_path);
     const css = emit_css(&component.unit) catch (code) {
         throw JavaScriptError.unterminated_rule;
@@ -113,9 +113,9 @@ pub fn emit_with_selection(component: &const BrowserComponent, overrides: &const
         }
         throw JavaScriptError.backend_failure;
     };
-    const setup = try emit_setup(&component.unit, plan.code, selection);
+    const setup = emit_setup(&component.unit, plan.code, selection)!;
     const imports = emit_imports(&component.unit.script.facts, overrides);
-    const create = try emit_dom(template, &component.render_tree, scope, &plan);
+    const create = emit_dom(template, &component.render_tree, scope, &plan)!;
     var out = list<u8>();
     append(&out, "import { isObservable as __weiv_isObservable, createCell as __weiv_createCell, createCellScope as __weiv_createCellScope, unbindCellValue as __weiv_unbindCellValue, normalizeCellValue as __weiv_normalizeCellValue, cellAssignmentTarget as __weiv_cellAssignmentTarget, bindingObject as __weiv_bindingObject, bindingIterator as __weiv_bindingIterator, initializeClassName as __weiv_initializeClassName } from \"weiv:cells\";\n");
     var publisher_index: usize = 0;
@@ -130,7 +130,7 @@ pub fn emit_with_selection(component: &const BrowserComponent, overrides: &const
     }
     append(&out, imports);
     append(&out, fragments.prelude());
-    try emit_structural_helpers(template, &component.render_tree, scope, &plan, &out);
+    emit_structural_helpers(template, &component.render_tree, scope, &plan, &out)!;
     append(&out, setup);
     append(&out, "\n");
     append(&out, $"export const scopeId = \"{scope}\";\nexport const css = ");
@@ -140,7 +140,7 @@ pub fn emit_with_selection(component: &const BrowserComponent, overrides: &const
     append(&out, "\n");
     append(&out, create);
     append(&out, "\n");
-    append(&out, try emit_updates(template, &component.render_tree, &plan, &component.region_graph));
+    append(&out, emit_updates(template, &component.render_tree, &plan, &component.region_graph)!);
     append(&out, "\n");
     append(&out, fragments.destroy_header());
     emit_destroy_nodes(&component.render_tree, &component.render_tree.roots, &out, 1, "refs");

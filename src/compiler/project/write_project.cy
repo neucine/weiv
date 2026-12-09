@@ -28,8 +28,8 @@ struct SourceReference {
 fn decode_source(value: &const Value): SourceReference ! ScriptDecodeError {
     return switch value {
         .object(object) => SourceReference {
-            source: try validation.text_field(&object, "source"),
-            span: try validation.span(&object, "span_start", "span_end")
+            source: validation.text_field(&object, "source")!,
+            span: validation.span(&object, "span_start", "span_end")!
         };
         _ => {
             throw ScriptDecodeError.wrong_type;
@@ -127,14 +127,14 @@ pub fn write_with_runtime(build: &const ProjectBuild, output_dir: string, runtim
         rewritten.modules.push(ProjectModule {
             source_path: valid_text.from_bytes(artifact.source_path.bytes()),
             module_path: valid_text.from_bytes(artifact.module_path.bytes()),
-            code: try rewrite_virtual_imports(artifact.code, artifact.module_path),
+            code: rewrite_virtual_imports(artifact.code, artifact.module_path)!,
             css: valid_text.from_bytes(artifact.css.bytes())
         });
         i = i + 1;
     }
-    try write(&rewritten, root);
+    write(&rewritten, root)!;
     const target = $"{root}/__weiv_runtime";
-    try ensure_directory(target);
+    ensure_directory(target)!;
     i = 0;
     while i < 6 {
         const name = names[i];
@@ -188,7 +188,7 @@ pub fn write(build: &const ProjectBuild, output_dir: string): void ! WriteError 
         }
         i = i + 1;
     }
-    try ensure_directory(root);
+    ensure_directory(root)!;
     i = 0;
     while i < build.modules.len() {
         const artifact = &build.modules[i];
@@ -204,7 +204,7 @@ pub fn write(build: &const ProjectBuild, output_dir: string): void ! WriteError 
             }
             j = j + 1;
         }
-        try ensure_directory(valid_text.from_bytes(bytes[..last]));
+        ensure_directory(valid_text.from_bytes(bytes[..last]))!;
         fs.write_file(path, artifact.code) catch (code) {
             throw WriteError.filesystem;
         };

@@ -30,18 +30,18 @@ struct LocalAssignment {
 }
 
 fn decode_text(value: &const Value): string ! ScriptDecodeError {
-    return try validation.text(value);
+    return validation.text(value)!;
 }
 
 fn decode_dependency(value: &const Value): LocalDependency ! ScriptDecodeError {
     return switch value {
         .object(object) => LocalDependency {
-            name: try validation.text_field(&object, "name"),
-            value_kind: try validation.text_field(&object, "value_kind"),
-            reads: try validation.record_field<string>(&object, "reads", decode_text),
-            calls: try validation.record_field<string>(&object, "calls", decode_text),
-            globals: try validation.record_field<string>(&object, "globals", decode_text),
-            shape_kind: try decode_shape_kind(try validation.required(&object, "shape"))
+            name: validation.text_field(&object, "name")!,
+            value_kind: validation.text_field(&object, "value_kind")!,
+            reads: validation.record_field<string>(&object, "reads", decode_text)!,
+            calls: validation.record_field<string>(&object, "calls", decode_text)!,
+            globals: validation.record_field<string>(&object, "globals", decode_text)!,
+            shape_kind: decode_shape_kind(validation.required(&object, "shape")!)!
         };
         _ => {
             throw ScriptDecodeError.wrong_type;
@@ -56,7 +56,7 @@ fn decode_shape_kind(value: &const Value): ?string ! ScriptDecodeError {
             if index is none {
                 return none;
             }
-            return try validation.optional_text(&object.members[index].value);
+            return validation.optional_text(&object.members[index].value)!;
         }
         _ => {
             throw ScriptDecodeError.wrong_type;
@@ -67,8 +67,8 @@ fn decode_shape_kind(value: &const Value): ?string ! ScriptDecodeError {
 fn decode_assignment(value: &const Value): LocalAssignment ! ScriptDecodeError {
     return switch value {
         .object(object) => LocalAssignment {
-            target: try validation.text_field(&object, "target"),
-            value: try decode_dependency(try validation.required(&object, "value"))
+            target: validation.text_field(&object, "target")!,
+            value: decode_dependency(validation.required(&object, "value")!)!
         };
         _ => {
             throw ScriptDecodeError.wrong_type;

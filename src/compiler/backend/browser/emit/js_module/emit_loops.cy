@@ -25,13 +25,13 @@ fn emit_component_entry(source: []const u8, value: &const RenderForLoop, compone
     var prop_arg = "undefined";
     if has_props {
         prop_arg = "props";
-        const object = try component_props(source, component, child_id, plan, "loopScope");
+        const object = component_props(source, component, child_id, plan, "loopScope")!;
         append(out, $"  const props = {object};\n");
     }
     var handler_arg = "undefined";
     if has_handlers {
         handler_arg = "handlers";
-        const object = try component_handlers(source, component, child_id, plan, "loopScope");
+        const object = component_handlers(source, component, child_id, plan, "loopScope")!;
         append(out, $"  const handlers = {object};\n");
     }
     var slot_arg = "undefined";
@@ -46,11 +46,11 @@ fn emit_component_entry(source: []const u8, value: &const RenderForLoop, compone
     emit_string(item, out);
     append(out, "]: item };\n    if (record) {\n      previousByKey.delete(key);\n");
     if has_props {
-        const object = try component_props(source, component, child_id, plan, "loopScope");
+        const object = component_props(source, component, child_id, plan, "loopScope")!;
         append(out, $"      record.handle.setProps({object});\n");
     }
     if has_handlers {
-        const object = try component_handlers(source, component, child_id, plan, "loopScope");
+        const object = component_handlers(source, component, child_id, plan, "loopScope")!;
         append(out, $"      record.handle.setEventHandlers({object});\n");
     }
     if has_slots {
@@ -99,7 +99,7 @@ pub fn emit(source: []const u8, tree: &const RenderDocument, scope: string, plan
         const payload = &tree.nodes[id].payload;
         switch payload {
             .for_loop(value) => {
-                try validate_body(tree, &value.body);
+                validate_body(tree, &value.body)!;
                 const start = value.start_ref_id;
                 const end = value.end_ref_id;
                 const state = value.state_ref_id;
@@ -114,7 +114,7 @@ pub fn emit(source: []const u8, tree: &const RenderDocument, scope: string, plan
                     const child_payload = &tree.nodes[child_id].payload;
                     switch child_payload {
                         .component(component) => {
-                            try emit_component_entry(source, &value, &component, child_id, plan, iterable, &out);
+                            emit_component_entry(source, &value, &component, child_id, plan, iterable, &out)!;
                             return valid_text.from_bytes(out.view());
                         }
                         _ => {}
@@ -125,9 +125,9 @@ pub fn emit(source: []const u8, tree: &const RenderDocument, scope: string, plan
                 append(&out, "]: currentItem };\n  function update(nextScope, nextItem) {\n    if (arguments.length > 1) currentItem = nextItem;\n    const refs = entryRefs;\n    loopScope = { ...nextScope, [");
                 emit_string(item, &out);
                 append(&out, "]: currentItem };\n");
-                try emit_fixed_updates(source, tree, &value.body, plan, &out, "loopScope", "entryRefs", "    ");
+                emit_fixed_updates(source, tree, &value.body, plan, &out, "loopScope", "entryRefs", "    ")!;
                 append(&out, "  }\n  const fragment = document.createDocumentFragment();\n  fragment.__weiv_namespace = parent.localName === \"foreignObject\" ? undefined : parent.namespaceURI;\n");
-                try emit_nodes_into(source, tree, &value.body, scope, plan, &out, "entryRefs", "fragment", "loopScope");
+                emit_nodes_into(source, tree, &value.body, scope, plan, &out, "entryRefs", "fragment", "loopScope")!;
                 append(&out, "  function destroy() {\n    const refs = entryRefs;\n");
                 emit_destroy_nodes(tree, &value.body, &out, 2, "entryRefs");
                 append(&out, "  }\n  replaceBetween(start, end, fragment);\n  update(scope, item);\n  return { key: item?.id ?? item, start, end, refs: entryRefs, update, destroy };\n}\n\n");

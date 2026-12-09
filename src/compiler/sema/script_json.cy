@@ -87,8 +87,8 @@ pub fn offset_limit(): usize {
 }
 
 pub fn span(object: &const Object, start_key: string, end_key: string): Span ! ScriptDecodeError {
-    const start = try unsigned(try required(object, start_key), offset_limit());
-    const end = try unsigned(try required(object, end_key), offset_limit());
+    const start = unsigned(required(object, start_key)!, offset_limit())!;
+    const end = unsigned(required(object, end_key)!, offset_limit())!;
     if start > end {
         throw ScriptDecodeError.invalid_span;
     }
@@ -99,15 +99,15 @@ pub fn span(object: &const Object, start_key: string, end_key: string): Span ! S
 }
 
 pub fn text_field(object: &const Object, key: string): string ! ScriptDecodeError {
-    return try text(try required(object, key));
+    return text(required(object, key)!)!;
 }
 
 pub fn optional_text_field(object: &const Object, key: string): ?string ! ScriptDecodeError {
-    return try optional_text(try required(object, key));
+    return optional_text(required(object, key)!)!;
 }
 
 pub fn bool_field(object: &const Object, key: string): bool ! ScriptDecodeError {
-    return try boolean(try required(object, key));
+    return boolean(required(object, key)!)!;
 }
 
 pub fn records<T>(value: &const Value, decode_item: fn (&const Value): T ! ScriptDecodeError): List<T>!ScriptDecodeError {
@@ -116,7 +116,7 @@ pub fn records<T>(value: &const Value, decode_item: fn (&const Value): T ! Scrip
         .array(array) => {
             var i: usize = 0;
             while i < array.items.len() {
-                result.push(try decode_item(&array.items[i]));
+                result.push(decode_item(&array.items[i])!);
                 i = i + 1;
             }
         }
@@ -128,7 +128,7 @@ pub fn records<T>(value: &const Value, decode_item: fn (&const Value): T ! Scrip
 }
 
 pub fn record_field<T>(object: &const Object, key: string, decode_item: fn (&const Value): T ! ScriptDecodeError): List<T>!ScriptDecodeError {
-    return try records<T>(try required(object, key), decode_item);
+    return records<T>(required(object, key)!, decode_item)!;
 }
 
 pub fn default_records<T>(object: &const Object, key: string, decode_item: fn (&const Value): T ! ScriptDecodeError): List<T>!ScriptDecodeError {
@@ -136,5 +136,5 @@ pub fn default_records<T>(object: &const Object, key: string, decode_item: fn (&
     if index is none {
         return list<T>();
     }
-    return try records<T>(&object.members[index].value, decode_item);
+    return records<T>(&object.members[index].value, decode_item)!;
 }

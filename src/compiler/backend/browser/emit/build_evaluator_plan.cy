@@ -83,10 +83,10 @@ fn effects(source: []const u8, list: &const List<LirDirectiveEffect>, node: usiz
         const effect = &list[i];
         switch effect {
             .bind(value) => {
-                try add(source, value.expression, node, EvaluatorSite.binding, i, EvaluatorArgument.render, locals, names, output, records);
+                add(source, value.expression, node, EvaluatorSite.binding, i, EvaluatorArgument.render, locals, names, output, records)!;
             }
             .event(value) => {
-                try add(source, value.expression, node, EvaluatorSite.handler, i, argument, locals, names, output, records);
+                add(source, value.expression, node, EvaluatorSite.handler, i, argument, locals, names, output, records)!;
             }
         }
         i = i + 1;
@@ -94,14 +94,14 @@ fn effects(source: []const u8, list: &const List<LirDirectiveEffect>, node: usiz
     return;
 }
 fn element(source: []const u8, value: &const RenderElement, id: usize, locals: &const List<string>, names: &const List<string>, output: &List<u8>, records: &List<EvaluatorRecord>, work: &List<EvaluatorTask>): void ! EvaluatorError {
-    try effects(source, &value.bind_effects, id, EvaluatorArgument.event, locals, names, output, records);
-    try effects(source, &value.event_effects, id, EvaluatorArgument.event, locals, names, output, records);
+    effects(source, &value.bind_effects, id, EvaluatorArgument.event, locals, names, output, records)!;
+    effects(source, &value.event_effects, id, EvaluatorArgument.event, locals, names, output, records)!;
     push_children(work, &value.children);
     return;
 }
 fn component(source: []const u8, value: &const RenderComponent, id: usize, locals: &const List<string>, names: &const List<string>, output: &List<u8>, records: &List<EvaluatorRecord>, work: &List<EvaluatorTask>): void ! EvaluatorError {
-    try effects(source, &value.bind_effects, id, EvaluatorArgument.payload, locals, names, output, records);
-    try effects(source, &value.event_effects, id, EvaluatorArgument.payload, locals, names, output, records);
+    effects(source, &value.bind_effects, id, EvaluatorArgument.payload, locals, names, output, records)!;
+    effects(source, &value.event_effects, id, EvaluatorArgument.payload, locals, names, output, records)!;
     var i = value.slot_provisions.len();
     while i > 0 {
         i = i - 1;
@@ -127,21 +127,21 @@ pub fn build(source: []const u8, tree: &const RenderDocument, script: &const Scr
                 switch payload {
                     .text(value) => {}
                     .interpolation(value) => {
-                        try add(source, value.expression, id, EvaluatorSite.interpolation, 0, EvaluatorArgument.render, &locals, &names, &output, &records);
+                        add(source, value.expression, id, EvaluatorSite.interpolation, 0, EvaluatorArgument.render, &locals, &names, &output, &records)!;
                     }
                     .element(value) => {
-                        try element(source, &value, id, &locals, &names, &output, &records, &work);
+                        element(source, &value, id, &locals, &names, &output, &records, &work)!;
                     }
                     .component(value) => {
-                        try component(source, &value, id, &locals, &names, &output, &records, &work);
+                        component(source, &value, id, &locals, &names, &output, &records, &work)!;
                     }
                     .conditional(value) => {
-                        try add(source, value.condition, id, EvaluatorSite.condition, 0, EvaluatorArgument.render, &locals, &names, &output, &records);
+                        add(source, value.condition, id, EvaluatorSite.condition, 0, EvaluatorArgument.render, &locals, &names, &output, &records)!;
                         push_children(&work, &value.alternate);
                         push_children(&work, &value.consequent);
                     }
                     .for_loop(value) => {
-                        try add(source, value.iterable_expr, id, EvaluatorSite.iterable, 0, EvaluatorArgument.render, &locals, &names, &output, &records);
+                        add(source, value.iterable_expr, id, EvaluatorSite.iterable, 0, EvaluatorArgument.render, &locals, &names, &output, &records)!;
                         locals.push(valid_text.from_bytes(source[value.item_name.start..value.item_name.end]));
                         work.push(.leave_loop);
                         push_children(&work, &value.body);

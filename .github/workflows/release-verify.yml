@@ -60,7 +60,7 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Install pinned Cyna toolchain
         run: |
-          curl -fsSL https://cyna.dev/install.sh | sh -s -- 0.5.1
+          curl -fsSL https://cyna.dev/install.sh | sh -s -- 0.8.0
           echo "$HOME/.cyna/current/bin" >> "$GITHUB_PATH"
       - name: Build Linux platform binary
         if: inputs.platform == 'linux-x64'

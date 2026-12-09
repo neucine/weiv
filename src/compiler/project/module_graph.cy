@@ -39,8 +39,8 @@ struct SourceReference {
 fn decode_reference(value: &const Value): SourceReference ! ScriptDecodeError {
     return switch value {
         .object(object) => SourceReference {
-            source: try validation.text_field(&object, "source"),
-            span: try validation.span(&object, "span_start", "span_end")
+            source: validation.text_field(&object, "source")!,
+            span: validation.span(&object, "span_start", "span_end")!
         };
         _ => {
             throw ScriptDecodeError.wrong_type;
@@ -180,12 +180,12 @@ pub fn mapped(entries: &List<ModuleEntry>, graph: &const ComponentGraph, importe
     if not original {
         return specifier;
     }
-    const path = try resolve_local(importer_path, specifier);
+    const path = resolve_local(importer_path, specifier)!;
     if slice.ends_with(path.bytes(), ".weiv".bytes()) {
-        const output = try component_output(graph, path);
+        const output = component_output(graph, path)!;
         return relative_output(importer_output, output);
     }
-    const index = try register(entries, path);
+    const index = register(entries, path)!;
     return relative_output(importer_output, entries[index].output);
 }
 
@@ -219,7 +219,7 @@ pub fn rewrite(code: string, entries: &List<ModuleEntry>, graph: &const Componen
             throw ModuleMapError.module_analysis;
         }
         append(&out, valid_text.from_bytes(bytes[cursor..reference.span.start]));
-        const target = try mapped(entries, graph, importer_output, importer_path, reference.source, original);
+        const target = mapped(entries, graph, importer_output, importer_path, reference.source, original)!;
         emit_string(target, &out);
         cursor = reference.span.end;
         i = i + 1;

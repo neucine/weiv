@@ -47,17 +47,17 @@ struct PublishedLocal {
 }
 
 fn decode_text(value: &const Value): string ! ScriptDecodeError {
-    return try validation.text(value);
+    return validation.text(value)!;
 }
 
 fn decode_export(value: &const Value): ExportRecord ! ScriptDecodeError {
     return switch value {
         .object(object) => ExportRecord {
-            exported: try validation.text_field(&object, "exported"),
-            kind: try validation.text_field(&object, "kind"),
-            local: try validation.optional_text_field(&object, "local"),
-            source: try validation.optional_text_field(&object, "source"),
-            imported: try validation.optional_text_field(&object, "imported")
+            exported: validation.text_field(&object, "exported")!,
+            kind: validation.text_field(&object, "kind")!,
+            local: validation.optional_text_field(&object, "local")!,
+            source: validation.optional_text_field(&object, "source")!,
+            imported: validation.optional_text_field(&object, "imported")!
         };
         _ => {
             throw ScriptDecodeError.wrong_type;
@@ -91,11 +91,11 @@ struct DependencyBinding {
 fn decode_dependency_binding(value: &const Value): DependencyBinding ! ScriptDecodeError {
     return switch value {
         .object(object) => DependencyBinding {
-            name: try validation.text_field(&object, "name"),
-            declaration_kind: try validation.text_field(&object, "declaration_kind"),
-            value_kind: try validation.text_field(&object, "value_kind"),
-            reads: try validation.record_field<string>(&object, "reads", decode_text),
-            calls: try validation.record_field<string>(&object, "calls", decode_text)
+            name: validation.text_field(&object, "name")!,
+            declaration_kind: validation.text_field(&object, "declaration_kind")!,
+            value_kind: validation.text_field(&object, "value_kind")!,
+            reads: validation.record_field<string>(&object, "reads", decode_text)!,
+            calls: validation.record_field<string>(&object, "calls", decode_text)!
         };
         _ => {
             throw ScriptDecodeError.wrong_type;
@@ -377,7 +377,7 @@ fn add_dependency_closure(path: string, root: string, publisher: string, subscri
                     }
                     i = i + 1;
                 }
-                const unverified = dependency_kind != "function" and try assignment_unverified(path, dependency);
+                const unverified = dependency_kind != "function" and assignment_unverified(path, dependency)!;
                 if subscribe_dependencies and dependency_kind != "function" and not unverified and (lookup.name != root or root_kind != "destructured") {
                     add_managed_subscription(selection, component_module, publisher, subscription_binding, dependency);
                 }
@@ -407,7 +407,7 @@ fn add_dependency_closure(path: string, root: string, publisher: string, subscri
 fn decode_assignment_value(value: &const Value): AssignmentValue ! ScriptDecodeError {
     return switch value {
         .object(object) => AssignmentValue {
-            value_kind: try validation.text_field(&object, "value_kind")
+            value_kind: validation.text_field(&object, "value_kind")!
         };
         _ => {
             throw ScriptDecodeError.wrong_type;
@@ -418,9 +418,9 @@ fn decode_assignment_value(value: &const Value): AssignmentValue ! ScriptDecodeE
 fn decode_assignment(value: &const Value): AssignmentRecord ! ScriptDecodeError {
     return switch value {
         .object(object) => AssignmentRecord {
-            target: try validation.text_field(&object, "target"),
-            inputs: try validation.record_field<string>(&object, "inputs", decode_text),
-            value: try decode_assignment_value(try validation.required(&object, "value"))
+            target: validation.text_field(&object, "target")!,
+            inputs: validation.record_field<string>(&object, "inputs", decode_text)!,
+            value: decode_assignment_value(validation.required(&object, "value")!)!
         };
         _ => {
             throw ScriptDecodeError.wrong_type;
@@ -429,7 +429,7 @@ fn decode_assignment(value: &const Value): AssignmentRecord ! ScriptDecodeError 
 }
 
 fn assignment_unverified(path: string, name: string): bool ! ManagedSelectionError {
-    const published = try published_local(path, name);
+    const published = published_local(path, name)!;
     var source_path = path;
     var local_name = name;
     if published.found {
@@ -723,11 +723,11 @@ pub fn select_into(component: &const BrowserComponent, component_module: string,
                 const path = resolve_local(component.unit.source_path, record.source) catch (code) {
                     throw ManagedSelectionError.invalid_path;
                 };
-                const names = try exported_names(path);
+                const names = exported_names(path)!;
                 var subscribed = false;
                 j = 0;
                 while j < names.len() {
-                    const published = try published_local(path, names[j]);
+                    const published = published_local(path, names[j])!;
                     if published.found {
                         const managed = published.managed and owned(managed_root, published.path);
                         if not managed and
@@ -750,10 +750,10 @@ pub fn select_into(component: &const BrowserComponent, component_module: string,
                                     publisher_path: publisher,
                                     name: valid_text.from_bytes(published.name.bytes()),
                                     binding: valid_text.from_bytes(record.local_name.bytes()),
-                                    unverified_assignment: try assignment_unverified(published.path, published.name)
+                                    unverified_assignment: assignment_unverified(published.path, published.name)!
                                 });
                             }
-                            try add_dependency_closure(published.path, published.name, publisher, true, selection, component_module, record.local_name, targets, entries);
+                            add_dependency_closure(published.path, published.name, publisher, true, selection, component_module, record.local_name, targets, entries)!;
                         }
                     }
                     j = j + 1;
@@ -779,14 +779,14 @@ pub fn select_into(component: &const BrowserComponent, component_module: string,
                     const path = resolve_local(component.unit.source_path, record.source) catch (code) {
                         throw ManagedSelectionError.invalid_path;
                     };
-                    const published = try published_local(path, imported);
+                    const published = published_local(path, imported)!;
                     if published.found {
                         const local = published.name;
                         if not owned(managed_root, published.path) or not published.managed {
                             if published.value_kind != "function" and published.value_kind != "class" and
                             published.value_kind != "observable" and published.value_kind != "snapshot" {
                                 append_external_warning(component, record.local_name, published.path, local, "reactivity.untracked_external_state", $"External state {published.path}::{local} has no observable or subscription adapter. Weiv cannot prove that changes to {record.local_name} notify this component. Move the state into the project, wrap it with weiv:observable, or expose an explicit subscription adapter.", diagnostics);
-                            } else if published.value_kind == "function" and try external_subscription_unverified(published.path, local) {
+                            } else if published.value_kind == "function" and external_subscription_unverified(published.path, local)! {
                                 append_external_warning(component, record.local_name, published.path, local, "reactivity.unverified_dependency", $"External helper {published.path}::{local} has a subscription path that Weiv cannot verify. Use an explicit observable or subscription adapter so updates cross the helper boundary.", diagnostics);
                             }
                         }
@@ -800,7 +800,7 @@ pub fn select_into(component: &const BrowserComponent, component_module: string,
                         if managed {
                             const local_publisher = relative_output(component_module, publisher);
                             mark_publisher(selection, index);
-                            const reflection = try reflective_dependency(published.path, local);
+                            const reflection = reflective_dependency(published.path, local)!;
                             if reflection is call {
                                 append_external_warning(component, record.local_name, published.path, local, "reactivity.unverified_dependency", $"Managed state {published.path}::{local} reaches {call} with a reflected assignment destination. Weiv can preserve ordinary writes, but the reflected ownership and subscription path is unverified. Use a direct mutation function or an explicit observable or subscription adapter.", diagnostics);
                             }
@@ -815,12 +815,12 @@ pub fn select_into(component: &const BrowserComponent, component_module: string,
                                 publisher_path: publisher,
                                 name: valid_text.from_bytes(local.bytes()),
                                 binding: valid_text.from_bytes(record.local_name.bytes()),
-                                unverified_assignment: try assignment_unverified(published.path, local)
+                                unverified_assignment: assignment_unverified(published.path, local)!
                             });
-                            try add_dependency_closure(published.path, local, publisher, true, selection, component_module, record.local_name, targets, entries);
+                            add_dependency_closure(published.path, local, publisher, true, selection, component_module, record.local_name, targets, entries)!;
                         } else if published.value_kind == "function" and owned(managed_root, published.path) {
                             mark_publisher(selection, index);
-                            try add_dependency_closure(published.path, local, publisher, true, selection, component_module, record.local_name, targets, entries);
+                            add_dependency_closure(published.path, local, publisher, true, selection, component_module, record.local_name, targets, entries)!;
                         }
                     }
                 }

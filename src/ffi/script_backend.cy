@@ -27,10 +27,10 @@ fn make_buffer(text: string): c_size_t ! ScriptBackendError {
         throw ScriptBackendError.allocation_failure;
     }
     unchecked {
-        const pointer = allocation as! *c_char;
+        const pointer = allocation as~ *c_char;
         var index: usize = 0;
         for byte in text.bytes() {
-            *(pointer + index) = byte as! c_char;
+            *(pointer + index) = byte as~ c_char;
             index = index + 1;
         }
         * (pointer + index) = 0;
@@ -43,11 +43,11 @@ fn copy_output(address: c_size_t): string {
     // The Rust backend creates this CString from a UTF-8 String and keeps it
     // alive until backend_free.
     unchecked {
-        const pointer = address as! *const c_char;
+        const pointer = address as~ *const c_char;
         var index: usize = 0;
         var byte = *(pointer + index);
         while byte != 0 {
-            bytes.push(byte as! u8);
+            bytes.push(byte as~ u8);
             index = index + 1;
             byte = *(pointer + index);
         }
@@ -59,7 +59,7 @@ pub fn write_stderr(text: string): void ! ScriptBackendError {
     if contains_nul(text) {
         throw ScriptBackendError.embedded_nul;
     }
-    const buffer = try make_buffer(text);
+    const buffer = make_buffer(text)!;
     defer release(buffer);
     native_write_stderr(buffer, text.bytes().len() as c_size_t);
 }
@@ -68,12 +68,12 @@ pub fn analyze_raw(source: string, source_path: string): string ! ScriptBackendE
     if contains_nul(source) or contains_nul(source_path) {
         throw ScriptBackendError.embedded_nul;
     }
-    const source_buffer = try make_buffer(source);
+    const source_buffer = make_buffer(source)!;
     defer release(source_buffer);
-    const path_buffer = try make_buffer(source_path);
+    const path_buffer = make_buffer(source_path)!;
     defer release(path_buffer);
     const response = script_analyze(source_buffer, path_buffer);
-    return try take_response(response);
+    return take_response(response)!;
 }
 
 pub fn take_response(response: c_size_t): string ! ScriptBackendError {
@@ -95,57 +95,57 @@ pub fn analyze_module_state_raw(source: string, source_path: string): string ! S
     if contains_nul(source) or contains_nul(source_path) {
         throw ScriptBackendError.embedded_nul;
     }
-    const source_buffer = try make_buffer(source);
+    const source_buffer = make_buffer(source)!;
     defer release(source_buffer);
-    const path_buffer = try make_buffer(source_path);
+    const path_buffer = make_buffer(source_path)!;
     defer release(path_buffer);
-    return try take_response(module_state(source_buffer, path_buffer));
+    return take_response(module_state(source_buffer, path_buffer))!;
 }
 pub fn transpile_module_raw(source: string, source_path: string): string ! ScriptBackendError {
     if contains_nul(source) or contains_nul(source_path) {
         throw ScriptBackendError.embedded_nul;
     }
-    const source_buffer = try make_buffer(source);
+    const source_buffer = make_buffer(source)!;
     defer release(source_buffer);
-    const path_buffer = try make_buffer(source_path);
+    const path_buffer = make_buffer(source_path)!;
     defer release(path_buffer);
-    return try take_response(transpile_module(source_buffer, path_buffer));
+    return take_response(transpile_module(source_buffer, path_buffer))!;
 }
 pub fn cell_script_diagnostics_raw(source: string, source_path: string, bindings: string, is_module: bool): string ! ScriptBackendError {
     if contains_nul(source) or contains_nul(source_path) or contains_nul(bindings) {
         throw ScriptBackendError.embedded_nul;
     }
-    const source_buffer = try make_buffer(source);
+    const source_buffer = make_buffer(source)!;
     defer release(source_buffer);
-    const path_buffer = try make_buffer(source_path);
+    const path_buffer = make_buffer(source_path)!;
     defer release(path_buffer);
-    const bindings_buffer = try make_buffer(bindings);
+    const bindings_buffer = make_buffer(bindings)!;
     defer release(bindings_buffer);
     var module_flag: c_size_t = 0;
     if is_module {
         module_flag = 1;
     }
-    return try take_response(cell_script_diagnostics(source_buffer, path_buffer, bindings_buffer, module_flag));
+    return take_response(cell_script_diagnostics(source_buffer, path_buffer, bindings_buffer, module_flag))!;
 }
 pub fn lower_module_cells_raw(source: string, source_path: string, companion: string, bindings: string): string ! ScriptBackendError {
     if contains_nul(source) or contains_nul(source_path) or contains_nul(companion) or contains_nul(bindings) {
         throw ScriptBackendError.embedded_nul;
     }
-    const source_buffer = try make_buffer(source);
+    const source_buffer = make_buffer(source)!;
     defer release(source_buffer);
-    const path_buffer = try make_buffer(source_path);
+    const path_buffer = make_buffer(source_path)!;
     defer release(path_buffer);
-    const companion_buffer = try make_buffer(companion);
+    const companion_buffer = make_buffer(companion)!;
     defer release(companion_buffer);
-    const bindings_buffer = try make_buffer(bindings);
+    const bindings_buffer = make_buffer(bindings)!;
     defer release(bindings_buffer);
-    return try take_response(lower_module_cells(source_buffer, path_buffer, companion_buffer, bindings_buffer));
+    return take_response(lower_module_cells(source_buffer, path_buffer, companion_buffer, bindings_buffer))!;
 }
 pub fn handler_supported(source: string): bool ! ScriptBackendError {
     if contains_nul(source) {
         throw ScriptBackendError.embedded_nul;
     }
-    const buffer = try make_buffer(source);
+    const buffer = make_buffer(source)!;
     defer release(buffer);
     return supported(buffer) != 0;
 }
@@ -153,7 +153,7 @@ pub fn handler_kind(source: string): u8 ! ScriptBackendError {
     if contains_nul(source) {
         throw ScriptBackendError.embedded_nul;
     }
-    const buffer = try make_buffer(source);
+    const buffer = make_buffer(source)!;
     defer release(buffer);
     return kind(buffer) as u8;
 }
@@ -163,15 +163,15 @@ pub fn lower_cells_raw(source: string, path: string, names: string, expressions:
     if contains_nul(source) or contains_nul(path) or contains_nul(names) or contains_nul(expressions) {
         throw ScriptBackendError.embedded_nul;
     }
-    const source_buffer = try make_buffer(source);
+    const source_buffer = make_buffer(source)!;
     defer release(source_buffer);
-    const path_buffer = try make_buffer(path);
+    const path_buffer = make_buffer(path)!;
     defer release(path_buffer);
-    const names_buffer = try make_buffer(names);
+    const names_buffer = make_buffer(names)!;
     defer release(names_buffer);
-    const expression_buffer = try make_buffer(expressions);
+    const expression_buffer = make_buffer(expressions)!;
     defer release(expression_buffer);
-    return try take_response(lower_cells(source_buffer, path_buffer, names_buffer, expression_buffer));
+    return take_response(lower_cells(source_buffer, path_buffer, names_buffer, expression_buffer))!;
 }
 
 extern c("weiv_cyna_expression_supported") fn expression_valid(source: c_size_t): c_size_t;
@@ -179,7 +179,7 @@ pub fn expression_supported(source: string): bool ! ScriptBackendError {
     if contains_nul(source) {
         throw ScriptBackendError.embedded_nul;
     }
-    const buffer = try make_buffer(source);
+    const buffer = make_buffer(source)!;
     defer release(buffer);
     return expression_valid(buffer) != 0;
 }
@@ -190,7 +190,7 @@ pub fn canonical_path(path: string): string ! ScriptBackendError {
     if contains_nul(path) {
         throw ScriptBackendError.embedded_nul;
     }
-    const buffer = try make_buffer(path);
+    const buffer = make_buffer(path)!;
     defer release(buffer);
     const result = native_realpath(buffer);
     if result == 0 {

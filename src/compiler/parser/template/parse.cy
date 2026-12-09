@@ -101,7 +101,7 @@ fn close_element(source: []const u8, start: usize, document: &TemplateDocument, 
     node.span.end = gt + 1;
     node.subtree_end = document.nodes.len();
     document.nodes[id] = node;
-    try finish_slot(source, document, id);
+    finish_slot(source, document, id)!;
     return gt + 1;
 }
 
@@ -133,7 +133,7 @@ pub fn parse(source: []const u8): TemplateDocument ! TemplateParseError {
             i = close + 2;
         } else if source[i] == 60 {
             if scan.starts_with(source, i, "</") {
-                i = try close_element(source, i, &document, &stack);
+                i = close_element(source, i, &document, &stack)!;
             } else {
                 const start = i;
                 const gt = scan.open_tag_end(source, start);
@@ -160,8 +160,8 @@ pub fn parse(source: []const u8): TemplateDocument ! TemplateParseError {
                 const first_attribute = document.attributes.len();
                 const first_directive = document.directives.len();
                 var raw = list<TemplateAttribute>();
-                try attributes(source, scan.trim(source, name_end, inner.end), &raw);
-                try split_directives(source, raw.view(), &document);
+                attributes(source, scan.trim(source, name_end, inner.end), &raw)!;
+                split_directives(source, raw.view(), &document)!;
                 const id = document.nodes.len();
                 document.nodes.push(TemplateNode {
                     span: {
@@ -180,7 +180,7 @@ pub fn parse(source: []const u8): TemplateDocument ! TemplateParseError {
                 if not explicit_self_closing and not scan.void_tag(source, name) {
                     stack.push(id);
                 } else {
-                    try finish_slot(source, &document, id);
+                    finish_slot(source, &document, id)!;
                 }
                 i = gt + 1;
             }

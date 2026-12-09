@@ -19,7 +19,7 @@ pub enum ManagedProjectError {
 }
 
 fn text_item(value: &const Value): string ! validation.ScriptDecodeError {
-    return try validation.text(value);
+    return validation.text(value)!;
 }
 
 pub fn emit(input: string, output: string, runtime: string): void ! ManagedProjectError {

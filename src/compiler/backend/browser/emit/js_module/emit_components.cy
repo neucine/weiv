@@ -97,11 +97,11 @@ pub fn region_update(source: []const u8, tree: &const RenderDocument, plan: &con
             const ref = value.handle_ref_id;
             append(&out, $"function updateRegion_child_{ref}(instance, scope, refs) \{\n  if (!refs[{ref}]) return;\n");
             if value.bind_effects.len() > 0 {
-                const object = try props(source, &value, id, plan, "scope");
+                const object = props(source, &value, id, plan, "scope")!;
                 append(&out, $"  refs[{ref}].setProps({object});\n");
             }
             if value.event_effects.len() > 0 {
-                const object = try handlers(source, &value, id, plan, "scope");
+                const object = handlers(source, &value, id, plan, "scope")!;
                 append(&out, $"  refs[{ref}].setEventHandlers({object});\n");
             }
             if value.slot_provisions.len() > 0 {

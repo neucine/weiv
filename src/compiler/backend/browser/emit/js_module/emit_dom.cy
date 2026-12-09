@@ -19,7 +19,7 @@ pub fn validate_static(tree: &const RenderDocument): void ! JavaScriptError {
         switch payload {
             .text(value) => {}
             .element(value) => {
-                try validate_element(&value);
+                validate_element(&value)!;
             }
             _ => {
                 throw JavaScriptError.unsupported_template;
@@ -108,16 +108,16 @@ pub fn validate(tree: &const RenderDocument): void ! JavaScriptError {
     return;
 }
 pub fn emit(source: []const u8, tree: &const RenderDocument, scope: string, plan: &const EvaluatorPlan): string ! JavaScriptError {
-    try validate(tree);
+    validate(tree)!;
     var output = list<u8>();
     append(&output, fragments.create_header());
-    try emit_nodes(source, tree, &tree.roots, scope, plan, &output, 1, "refs", "fragment", "instance.refresh()");
+    emit_nodes(source, tree, &tree.roots, scope, plan, &output, 1, "refs", "fragment", "instance.refresh()")!;
     append(&output, fragments.create_footer());
     return valid_text.from_bytes(output.view());
 }
 
 pub fn emit_nodes_into(source: []const u8, tree: &const RenderDocument, roots: &const List<usize>, scope: string, plan: &const EvaluatorPlan, output: &List<u8>, refs_name: string, root_parent: string, event_scope: string): void ! JavaScriptError {
-    try emit_nodes(source, tree, roots, scope, plan, output, 1, refs_name, root_parent, event_scope);
+    emit_nodes(source, tree, roots, scope, plan, output, 1, refs_name, root_parent, event_scope)!;
     return;
 }
 
@@ -163,7 +163,7 @@ pub fn emit_nodes(source: []const u8, tree: &const RenderDocument, roots: &const
                     append(output, $"{parent}.append({name});\n");
                 } else {
                     const name = create_element(source, &value, parent, scope, refs_name, depth, output);
-                    try emit_events(source, &value, visit.id, plan, output, event_scope, depth);
+                    emit_events(source, &value, visit.id, plan, output, event_scope, depth)!;
                     queue_children(&value, visit.id, visit.parent, &work);
                 }
             }
@@ -231,14 +231,14 @@ pub fn emit_nodes(source: []const u8, tree: &const RenderDocument, roots: &const
                 var prop_arg = "undefined";
                 if value.bind_effects.len() > 0 {
                     prop_arg = $"__props_{handle}";
-                    const object = try component_props(source, &value, visit.id, plan, event_scope);
+                    const object = component_props(source, &value, visit.id, plan, event_scope)!;
                     indent(depth, output);
                     append(output, $"const {prop_arg} = {object};\n");
                 }
                 var handler_arg = "undefined";
                 if value.event_effects.len() > 0 {
                     handler_arg = $"__handlers_{handle}";
-                    const object = try component_handlers(source, &value, visit.id, plan, event_scope);
+                    const object = component_handlers(source, &value, visit.id, plan, event_scope)!;
                     indent(depth, output);
                     append(output, $"const {handler_arg} = {object};\n");
                 }

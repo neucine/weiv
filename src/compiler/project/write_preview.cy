@@ -10,7 +10,7 @@ import { infer as infer_preview_props } from .compiler.project.preview_props;
 import { source as preview_server_source } from .compiler.project.preview_server;
 
 pub fn write_preview(graph: &const ComponentGraph, project: &const ProjectBuild, output: string, runtime: string): void ! WriteError {
-    try write_with_runtime(project, output, runtime);
+    write_with_runtime(project, output, runtime)!;
 
     var bundle = list<u8>();
     append(&bundle, $"import * as Root from \"./{project.entry_module}\";\n");

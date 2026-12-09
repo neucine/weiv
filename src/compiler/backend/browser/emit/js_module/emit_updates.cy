@@ -56,10 +56,10 @@ fn append_unrecorded_helpers(source: []const u8, tree: &const RenderDocument, pl
     switch payload {
         .slot_outlet(value) => {
             const selected: ?usize = id;
-            append(functions, try emit_slot_update(source, tree, plan, selected));
+            append(functions, emit_slot_update(source, tree, plan, selected)!);
         }
         .component(value) => {
-            append(functions, try emit_component_region(source, tree, plan, id));
+            append(functions, emit_component_region(source, tree, plan, id)!);
             nested_children.push(id);
         }
         _ => {}
@@ -273,14 +273,14 @@ pub fn emit(source: []const u8, tree: &const RenderDocument, plan: &const Evalua
         if last_node is previous {
             if previous != record.node_id {
                 while order_index < order.len() and order[order_index] != record.node_id {
-                    try append_unrecorded_helpers(source, tree, plan, order[order_index], &functions, &nested_children);
+                    append_unrecorded_helpers(source, tree, plan, order[order_index], &functions, &nested_children)!;
                     order_index = order_index + 1;
                 }
                 order_index = order_index + 1;
             }
         } else {
             while order_index < order.len() and order[order_index] != record.node_id {
-                try append_unrecorded_helpers(source, tree, plan, order[order_index], &functions, &nested_children);
+                append_unrecorded_helpers(source, tree, plan, order[order_index], &functions, &nested_children)!;
                 order_index = order_index + 1;
             }
             order_index = order_index + 1;
@@ -296,14 +296,14 @@ pub fn emit(source: []const u8, tree: &const RenderDocument, plan: &const Evalua
                     }
                 }
                 if not found {
-                    append(&functions, try emit_component_region(source, tree, plan, record.node_id));
+                    append(&functions, emit_component_region(source, tree, plan, record.node_id)!);
                     nested_children.push(record.node_id);
                 }
             }
             _ => {}
         }
         while count < graph.regions.len() and (graph.regions[count].kind == RegionKind.child or graph.regions[count].kind == RegionKind.slot) {
-            count = try append_owned_region(source, tree, plan, graph, count, &functions, &calls, &dirty);
+            count = append_owned_region(source, tree, plan, graph, count, &functions, &calls, &dirty)!;
         }
         if inside_structure(tree, record.node_id) {
             const nested_payload = &tree.nodes[record.node_id].payload;
@@ -316,7 +316,7 @@ pub fn emit(source: []const u8, tree: &const RenderDocument, plan: &const Evalua
                         }
                     }
                     if not found {
-                        append(&functions, try emit_component_region(source, tree, plan, record.node_id));
+                        append(&functions, emit_component_region(source, tree, plan, record.node_id)!);
                         nested_children.push(record.node_id);
                     }
                     i = i + 1;
@@ -521,11 +521,11 @@ pub fn emit(source: []const u8, tree: &const RenderDocument, plan: &const Evalua
         i = i + 1;
     }
     while order_index < order.len() {
-        try append_unrecorded_helpers(source, tree, plan, order[order_index], &functions, &nested_children);
+        append_unrecorded_helpers(source, tree, plan, order[order_index], &functions, &nested_children)!;
         order_index = order_index + 1;
     }
     while count < graph.regions.len() and (graph.regions[count].kind == RegionKind.child or graph.regions[count].kind == RegionKind.slot) {
-        count = try append_owned_region(source, tree, plan, graph, count, &functions, &calls, &dirty);
+        count = append_owned_region(source, tree, plan, graph, count, &functions, &calls, &dirty)!;
     }
     if count != graph.regions.len() {
         throw JavaScriptError.region_graph_mismatch;

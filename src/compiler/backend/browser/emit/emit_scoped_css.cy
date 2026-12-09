@@ -236,12 +236,12 @@ pub fn rewrite(input: []const u8, scope: string): string ! CssError {
                 write(&output, input[start..end]);
                 frame.cursor = end;
             } else if input[start] == 64 {
-                const header = try boundary(input, start, frame.end, 0);
+                const header = boundary(input, start, frame.end, 0)!;
                 write(&output, input[start..header + 1]);
                 if input[header] == 59 {
                     frame.cursor = header + 1;
                 } else {
-                    const end = try boundary(input, header, frame.end, 2);
+                    const end = boundary(input, header, frame.end, 2)!;
                     const name = trim(input, start, header);
                     const recurse = starts(input, name.start, name.end, "@media") or starts(input, name.start, name.end, "@supports") or starts(input, name.start, name.end, "@layer") or starts(input, name.start, name.end, "@container") or starts(input, name.start, name.end, "@scope");
                     if recurse {
@@ -262,8 +262,8 @@ pub fn rewrite(input: []const u8, scope: string): string ! CssError {
                     }
                 }
             } else {
-                const open = try boundary(input, start, frame.end, 1);
-                const end = try boundary(input, open, frame.end, 2);
+                const open = boundary(input, start, frame.end, 1)!;
+                const end = boundary(input, open, frame.end, 2)!;
                 selectors(&output, input, trim(input, start, open), scope);
                 write(&output, " {".bytes());
                 write(&output, input[open + 1..end + 1]);
@@ -281,7 +281,7 @@ pub fn emit(unit: &const ComponentUnit): string ! CssError {
         const id = compute(unit.source_path);
         const selector = $"[data-weiv-scope=\"{id}\"]";
         const bytes = unit.source.bytes();
-        return try rewrite(bytes[style.content_span.start..style.content_span.end], selector);
+        return rewrite(bytes[style.content_span.start..style.content_span.end], selector)!;
     }
     return "";
 }

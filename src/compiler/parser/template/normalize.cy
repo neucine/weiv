@@ -223,7 +223,7 @@ pub fn normalize(raw: &const TemplateDocument): NormalizedDocument ! NormalizeEr
         const task = tasks.pop();
         switch task {
             .sequence(input) => {
-                try sequence(raw, &output, &tasks, input);
+                sequence(raw, &output, &tasks, input)!;
             }
             .plain(id) => {
                 plain(raw, &output, &tasks, id);

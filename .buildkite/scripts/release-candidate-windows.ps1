@@ -41,7 +41,7 @@ if ($env:BUILDKITE_BRANCH -match '^release/v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)$'
 if (-not [Environment]::Is64BitOperatingSystem -or $env:OS -ne 'Windows_NT') {
   throw 'Windows x64 runner required'
 }
-$cynaVersion = if ($env:CYNA_VERSION) { $env:CYNA_VERSION } else { '0.5.3' }
+$cynaVersion = if ($env:CYNA_VERSION) { $env:CYNA_VERSION } else { '0.8.0' }
 $uri = "https://downloads.cyna.dev/distributions/$cynaVersion/x86_64-pc-windows-gnu.zip"
 $env:HOME = $env:USERPROFILE
 $install = Join-Path $env:HOME ".cyna\$cynaVersion"

@@ -5,6 +5,6 @@ import { JavaScriptError } from .compiler.backend.browser.emit.javascript_errors
 import { validate_static as validate } from .compiler.backend.browser.emit.js_module.emit_dom;
 import { emit as emit_module } from .compiler.backend.browser.emit.emit_module;
 pub fn emit(component: &const BrowserComponent, overrides: &const List<ImportOverride>): JavaScriptModule ! JavaScriptError {
-    try validate(&component.render_tree);
-    return try emit_module(component, overrides);
+    validate(&component.render_tree)!;
+    return emit_module(component, overrides)!;
 }

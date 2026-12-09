@@ -23,9 +23,9 @@ struct CellDiagnosticRecord {
 fn decode_record(value: &const Value): CellDiagnosticRecord ! ScriptDecodeError {
     return switch value {
         .object(object) => CellDiagnosticRecord {
-            reason: try validation.text_field(&object, "reason"),
-            span: try validation.span(&object, "span_start", "span_end"),
-            message: try validation.optional_text_field(&object, "message")
+            reason: validation.text_field(&object, "reason")!,
+            span: validation.span(&object, "span_start", "span_end")!,
+            message: validation.optional_text_field(&object, "message")!
         };
         _ => {
             throw ScriptDecodeError.wrong_type;
@@ -221,7 +221,7 @@ fn opaque_dynamic_import_count(source: string, source_path: string): usize {
 
 fn decode_span(value: &const Value): Span ! ScriptDecodeError {
     return switch value {
-        .object(object) => try validation.span(&object, "span_start", "span_end");
+        .object(object) => validation.span(&object, "span_start", "span_end")!;
         _ => {
             throw ScriptDecodeError.wrong_type;
         }
@@ -341,7 +341,7 @@ struct LowerFailure {
 fn decode_lower_failure(value: &const Value): ?LowerFailure ! ScriptDecodeError {
     switch value {
         .object(object) => {
-            const failure = try validation.optional_text_field(&object, "error");
+            const failure = validation.optional_text_field(&object, "error")!;
             if failure is reason {
                 return LowerFailure {
                     reason: reason

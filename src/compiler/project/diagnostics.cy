@@ -277,13 +277,13 @@ pub fn encode_text_failure(action: string, source_path: string, diagnostics: &co
 }
 
 pub fn write(diagnostics: &const List<ProjectDiagnostic>): void ! ScriptBackendError {
-    try write_stderr(encode(diagnostics));
+    write_stderr(encode(diagnostics))!;
 }
 
 pub fn write_failure(action: string, source_path: string, diagnostics: &const List<ProjectDiagnostic>): void ! ScriptBackendError {
-    try write_stderr(encode_failure(action, source_path, diagnostics));
+    write_stderr(encode_failure(action, source_path, diagnostics))!;
 }
 
 pub fn write_text_failure(action: string, source_path: string, diagnostics: &const List<ProjectDiagnostic>): void ! ScriptBackendError {
-    try write_stderr(encode_text_failure(action, source_path, diagnostics));
+    write_stderr(encode_text_failure(action, source_path, diagnostics))!;
 }

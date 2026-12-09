@@ -14,7 +14,7 @@ fn required_value(attribute: TemplateAttribute): Span ! TemplateParseError {
 fn classify(source: []const u8, attribute: TemplateAttribute): ?TemplateDirectivePayload ! TemplateParseError {
     const name = attribute.name;
     if scan.equals(source, name, "#if") {
-        const result: TemplateDirectivePayload = .if_expr(try required_value(attribute));
+        const result: TemplateDirectivePayload = .if_expr(required_value(attribute)!);
         const optional_result: ?TemplateDirectivePayload = result;
         return optional_result;
     }
@@ -27,7 +27,7 @@ fn classify(source: []const u8, attribute: TemplateAttribute): ?TemplateDirectiv
         return optional_result;
     }
     if scan.equals(source, name, "#for") {
-        const value = try required_value(attribute);
+        const value = required_value(attribute)!;
         const marker = scan.find(source, value, " in ");
         if marker is none {
             throw TemplateParseError.invalid_directive;
@@ -64,7 +64,7 @@ fn classify(source: []const u8, attribute: TemplateAttribute): ?TemplateDirectiv
         binding = true;
     }
     if event or binding {
-        const value = try required_value(attribute);
+        const value = required_value(attribute)!;
         const target: Span = {
             start: name.start + prefix,
             end: name.end
@@ -107,7 +107,7 @@ fn classify(source: []const u8, attribute: TemplateAttribute): ?TemplateDirectiv
 
 pub fn split(source: []const u8, raw: []const TemplateAttribute, document: &TemplateDocument): void ! TemplateParseError {
     for attribute in raw {
-        const payload = try classify(source, attribute);
+        const payload = classify(source, attribute)!;
         if payload is directive {
             document.directives.push(TemplateDirective {
                 span: attribute.span,

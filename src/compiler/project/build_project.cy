@@ -119,7 +119,7 @@ fn lower_managed_modules(graph: &const ComponentGraph, entries: &List<ModuleEntr
                 }
                 const companion_name = basename(target.publisher_path);
                 const companion = $"./{companion_name}";
-                const lowered = try lower_one_module(modules, index, companion, valid_text.from_bytes(names.view()));
+                const lowered = lower_one_module(modules, index, companion, valid_text.from_bytes(names.view()))!;
                 const final = rewrite_module_imports(lowered, entries, graph, target.module_path, target.source_path, false) catch (code) {
                     throw ProjectBuildError.module_analysis;
                 };
@@ -193,8 +193,8 @@ struct SourceReference {
 fn decode_reference(value: &const Value): SourceReference ! ScriptDecodeError {
     return switch value {
         .object(record) => SourceReference {
-            source: try validation.text_field(&record, "source"),
-            span: try validation.span(&record, "span_start", "span_end")
+            source: validation.text_field(&record, "source")!,
+            span: validation.span(&record, "span_start", "span_end")!
         };
         _ => {
             throw ScriptDecodeError.wrong_type;
@@ -274,7 +274,7 @@ fn add_local_modules(graph: &const ComponentGraph, entries: &List<ModuleEntry>, 
     while i < script.imports.len() {
         const record = &script.imports[i];
         if should_preserve(record, script) {
-            try add_local_module(graph, entries, modules, source_path, record.source);
+            add_local_module(graph, entries, modules, source_path, record.source)!;
         }
         i = i + 1;
     }
@@ -290,11 +290,11 @@ fn add_nested_modules(graph: &const ComponentGraph, entries: &List<ModuleEntry>,
             const original = fs.read_file(artifact_path) catch (code) {
                 throw ProjectBuildError.module_read_failure;
             };
-            const sources = try references(original, artifact_path);
+            const sources = references(original, artifact_path)!;
             var j: usize = 0;
             while j < sources.len() {
                 const record = &sources[j];
-                try add_local_module(graph, entries, modules, artifact_path, record.source);
+                add_local_module(graph, entries, modules, artifact_path, record.source)!;
                 j = j + 1;
             }
         }
@@ -349,7 +349,7 @@ pub fn component_manifests(graph: &const ComponentGraph, path: string): Componen
                 const child = &graph.nodes[index];
                 manifests.entries.push(ComponentSlotManifest {
                     tag_name: valid_text.from_bytes(imported.local_name.bytes()),
-                    manifest: try manifest(child.source)
+                    manifest: manifest(child.source)!
                 });
             } else {
                 throw ProjectBuildError.missing_import;
@@ -370,7 +370,7 @@ pub fn build(graph: &const ComponentGraph): ProjectBuild ! ProjectBuildError {
     while i < graph.nodes.len() {
         const first_target = managed_targets.len();
         const node = &graph.nodes[i];
-        const manifests = try component_manifests(graph, node.path);
+        const manifests = component_manifests(graph, node.path)!;
         var report = compile_report(node.source, node.path, &manifests);
         const unit = take_unit(&report) catch (code) {
             throw ProjectBuildError.compile_failure;
@@ -415,11 +415,11 @@ pub fn build(graph: &const ComponentGraph): ProjectBuild ! ProjectBuildError {
             code: artifact.code,
             css: artifact.css
         });
-        try add_local_modules(graph, &entries, &modules, node.path, &browser.unit.script.facts);
+        add_local_modules(graph, &entries, &modules, node.path, &browser.unit.script.facts)!;
         i = i + 1;
     }
-    try add_nested_modules(graph, &entries, &modules);
-    try lower_managed_modules(graph, &entries, &modules, &managed_targets);
+    add_nested_modules(graph, &entries, &modules)!;
+    lower_managed_modules(graph, &entries, &modules, &managed_targets)!;
     const entry = graph.find_node(graph.entry_path);
     if entry is index {
         const entry_node = &graph.nodes[index];

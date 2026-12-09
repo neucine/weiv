@@ -178,7 +178,7 @@ pub fn parse(source: []const u8): SfcDocument ! ParseError {
         if source[index] != 60 {
             throw ParseError.unknown_top_level_section;
         }
-        const section = try parse_section(source, index);
+        const section = parse_section(source, index)!;
         index = section.close_span.end;
         if span_equal(source, section.tag_name, "template") {
             if template != none {
