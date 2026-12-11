@@ -23,7 +23,7 @@ fn text_item(value: &const Value): string ! validation.ScriptDecodeError {
 }
 
 pub fn emit(input: string, output: string, runtime: string): void ! ManagedProjectError {
-    const source = fs.read_file(input) catch (code) {
+    const source = fs.read<string>(input) catch (code) {
         throw ManagedProjectError.invalid_manifest;
     };
     const value = json.parse(source) catch (code) {
@@ -102,7 +102,7 @@ pub fn emit(input: string, output: string, runtime: string): void ! ManagedProje
         }
     }
     append(&manifest, "]}");
-    fs.write_file($"{output}/manifest.json", valid_text.from_bytes(manifest.view())) catch (code) {
+    fs.write($"{output}/manifest.json", valid_text.from_bytes(manifest.view())) catch (code) {
         throw ManagedProjectError.write_failure;
     };
     return;

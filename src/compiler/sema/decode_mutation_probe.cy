@@ -13,7 +13,7 @@ pub fn decode(payload: string): bool ! MutationProbeError {
             const ok = validation.bool_field(&object, "ok") catch (code) {
                 throw MutationProbeError.invalid_response;
             };
-            const index = object.find("bindings");
+            const index = object.find_index("bindings");
             if index is none {
                 throw MutationProbeError.invalid_response;
             }

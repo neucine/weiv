@@ -110,7 +110,7 @@ pub fn write_with_runtime(build: &const ProjectBuild, output_dir: string, runtim
     const names: [6]string = ["binding.js", "cell.js", "index.js", "observable.js", "reactive-core.js", "router.js"];
     var runtime_sources = list<string>();
     for name in names {
-        const source = fs.read_file($"{runtime}/{name}") catch (code) {
+        const source = fs.read<string>($"{runtime}/{name}") catch (code) {
             throw WriteError.filesystem;
         };
         runtime_sources.push(source);
@@ -138,7 +138,7 @@ pub fn write_with_runtime(build: &const ProjectBuild, output_dir: string, runtim
     i = 0;
     while i < 6 {
         const name = names[i];
-        fs.write_file($"{target}/{name}", runtime_sources[i]) catch (code) {
+        fs.write($"{target}/{name}", runtime_sources[i]) catch (code) {
             throw WriteError.filesystem;
         };
         i = i + 1;
@@ -162,7 +162,7 @@ fn ensure_directory(path: string): void ! WriteError {
                 throw WriteError.filesystem;
             };
             if not exists {
-                fs.mkdir(current) catch (code) {
+                fs.make_dir(current) catch (code) {
                     throw WriteError.filesystem;
                 };
             }
@@ -205,12 +205,12 @@ pub fn write(build: &const ProjectBuild, output_dir: string): void ! WriteError 
             j = j + 1;
         }
         ensure_directory(valid_text.from_bytes(bytes[..last]))!;
-        fs.write_file(path, artifact.code) catch (code) {
+        fs.write(path, artifact.code) catch (code) {
             throw WriteError.filesystem;
         };
         i = i + 1;
     }
-    fs.write_file($"{root}/styles.css", build.stylesheet) catch (code) {
+    fs.write($"{root}/styles.css", build.stylesheet) catch (code) {
         throw WriteError.filesystem;
     };
     return;

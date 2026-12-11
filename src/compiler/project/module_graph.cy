@@ -81,7 +81,7 @@ pub fn runtime_path(module_path: string, specifier: string): string {
 }
 
 fn is_file(path: string): bool {
-    const _ = fs.read_file(path) catch (code) {
+    const _ = fs.read<string>(path) catch (code) {
         return false;
     };
     return true;
@@ -238,7 +238,7 @@ pub fn has_opaque_dynamic_import(code: string, path: string): bool ! ModuleMapEr
     };
     switch value {
         .object(object) => {
-            const flag = object.find("opaque_dynamic_import");
+            const flag = object.find_index("opaque_dynamic_import");
             if flag is index {
                 const item = &object.members[index].value;
                 switch item {
@@ -250,7 +250,7 @@ pub fn has_opaque_dynamic_import(code: string, path: string): bool ! ModuleMapEr
                     }
                 }
             }
-            const sites = object.find("opaque_dynamic_imports");
+            const sites = object.find_index("opaque_dynamic_imports");
             if sites is index {
                 switch object.members[index].value {
                     .array(records) => {

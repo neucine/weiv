@@ -246,7 +246,7 @@ fn add_local_module(graph: &const ComponentGraph, entries: &List<ModuleEntry>, m
             j = j + 1;
         }
         if not found {
-            const source_code = fs.read_file(path) catch (code) {
+            const source_code = fs.read<string>(path) catch (code) {
                 throw ProjectBuildError.module_read_failure;
             };
             var code = source_code;
@@ -287,7 +287,7 @@ fn add_nested_modules(graph: &const ComponentGraph, entries: &List<ModuleEntry>,
         const artifact = &modules[i];
         const artifact_path = valid_text.from_bytes(artifact.source_path.bytes());
         if slice.ends_with(artifact_path.bytes(), ".mjs".bytes()) or slice.ends_with(artifact_path.bytes(), ".js".bytes()) or slice.ends_with(artifact_path.bytes(), ".ts".bytes()) or slice.ends_with(artifact_path.bytes(), ".mts".bytes()) {
-            const original = fs.read_file(artifact_path) catch (code) {
+            const original = fs.read<string>(artifact_path) catch (code) {
                 throw ProjectBuildError.module_read_failure;
             };
             const sources = references(original, artifact_path)!;

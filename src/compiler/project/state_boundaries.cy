@@ -166,7 +166,7 @@ fn decode_argument_flow(value: &const Value): ArgumentFlowFacts ! ScriptDecodeEr
 }
 
 fn facts(path: string): ?Facts {
-    const source = fs.read_file(path) catch (code) {
+    const source = fs.read<string>(path) catch (code) {
         return none;
     };
     return facts_from_source(source, path);
@@ -365,7 +365,7 @@ fn local_origin(path: string, name: string, via: string, visited: &List<string>)
             reason: "module analysis failed"
         };
     }
-    const module_source = fs.read_file(path) catch (code) {
+    const module_source = fs.read<string>(path) catch (code) {
         return Origin {
             found: false,
             verified: false,
@@ -1332,7 +1332,7 @@ fn callable_property_warnings(unit: &const ComponentUnit, document_path: string,
                     import_index = import_index + 1;
                     continue;
                 };
-                const helper_source = fs.read_file(path) catch (code) {
+                const helper_source = fs.read<string>(path) catch (code) {
                     import_index = import_index + 1;
                     continue;
                 };

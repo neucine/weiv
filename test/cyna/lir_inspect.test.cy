@@ -27,7 +27,7 @@ test "AST and SIR inspectors format repository component as reference text" {
         panic("Expected current directory");
     };
     const path = $"{directory}/test/examples/basic/basic-counter.weiv";
-    const raw = fs.read_file(path) catch (code) {
+    const raw = fs.read<string>(path) catch (code) {
         panic("Expected counter fixture");
     };
     const source = lf_lines(raw);
@@ -63,7 +63,7 @@ test "LIR inspector formats repository slot fixture as reference text" {
         panic("Expected current directory");
     };
     const path = $"{directory}/test/examples/slots/Card.weiv";
-    const source = fs.read_file(path) catch (code) {
+    const source = fs.read<string>(path) catch (code) {
         panic("Expected slot fixture");
     };
     const manifests: ComponentManifests = {

@@ -35,16 +35,16 @@ pub fn write_preview(graph: &const ComponentGraph, project: &const ProjectBuild,
         i = i + 1;
     }
     append(&bundle, "};\n\nexport const root = Root;\nexport const cssPath = \"./styles.css\";\n\nexport function mount(target, props = {}) {\n  return Root.mount(target, props);\n}\n");
-    fs.write_file($"{output}/bundle.mjs", valid_text.from_bytes(bundle.view())) catch (code) {
+    fs.write($"{output}/bundle.mjs", valid_text.from_bytes(bundle.view())) catch (code) {
         throw WriteError.filesystem;
     };
 
     const main = "import * as WeivApp from \"./bundle.mjs\";\nimport { props as previewProps } from \"./props.mjs\";\n\nconst target = document.getElementById(\"app\");\nconst props = globalThis.__WEIV_PROPS__ ?? previewProps;\n\nif (target) {\n  WeivApp.mount(target, props);\n}\n\nexport * from \"./bundle.mjs\";\nexport default WeivApp;\n";
-    fs.write_file($"{output}/main.mjs", main) catch (code) {
+    fs.write($"{output}/main.mjs", main) catch (code) {
         throw WriteError.filesystem;
     };
     const preview_props = infer_preview_props(graph);
-    fs.write_file($"{output}/props.mjs", $"export const props = {preview_props};\n") catch (code) {
+    fs.write($"{output}/props.mjs", $"export const props = {preview_props};\n") catch (code) {
         throw WriteError.filesystem;
     };
 
@@ -57,14 +57,14 @@ pub fn write_preview(graph: &const ComponentGraph, project: &const ProjectBuild,
         }
     }
     const html = $"<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n    <title>{title}</title>\n    <link rel=\"stylesheet\" href=\"/styles.css\" />\n  </head>\n  <body>\n    <div id=\"app\"></div>\n    <script type=\"module\" src=\"/main.mjs\"></script>\n  </body>\n</html>\n";
-    fs.write_file($"{output}/index.html", html) catch (code) {
+    fs.write($"{output}/index.html", html) catch (code) {
         throw WriteError.filesystem;
     };
-    fs.write_file($"{output}/package.json", "{\n  \"name\": \"weiv-preview\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"scripts\": {\n    \"dev\": \"bun --hot server.ts\",\n    \"start\": \"bun server.ts\"\n  }\n}\n") catch (code) {
+    fs.write($"{output}/package.json", "{\n  \"name\": \"weiv-preview\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"scripts\": {\n    \"dev\": \"bun --hot server.ts\",\n    \"start\": \"bun server.ts\"\n  }\n}\n") catch (code) {
         throw WriteError.filesystem;
     };
     const server = preview_server_source();
-    fs.write_file($"{output}/server.ts", server) catch (code) {
+    fs.write($"{output}/server.ts", server) catch (code) {
         throw WriteError.filesystem;
     };
     return;

@@ -162,7 +162,7 @@ fn append_external_warning(component: &const BrowserComponent, binding: string, 
 }
 
 fn external_subscription_unverified(path: string, root: string): bool ! ManagedSelectionError {
-    const source = fs.read_file(path) catch (code) {
+    const source = fs.read<string>(path) catch (code) {
         throw ManagedSelectionError.read_failure;
     };
     const raw = analyze_module_state_raw(source, path) catch (code) {
@@ -229,7 +229,7 @@ fn external_subscription_unverified(path: string, root: string): bool ! ManagedS
 }
 
 fn reflective_dependency(path: string, state_name: string): ?string ! ManagedSelectionError {
-    const source = fs.read_file(path) catch (code) {
+    const source = fs.read<string>(path) catch (code) {
         throw ManagedSelectionError.read_failure;
     };
     const raw = analyze_module_state_raw(source, path) catch (code) {
@@ -296,7 +296,7 @@ fn add_managed_subscription(selection: &CellSelection, component_module: string,
 }
 
 fn add_dependency_closure(path: string, root: string, publisher: string, subscribe_dependencies: bool, selection: &CellSelection, component_module: string, subscription_binding: string, targets: &List<ManagedTarget>, entries: &List<ModuleEntry>): void ! ManagedSelectionError {
-    const source = fs.read_file(path) catch (code) {
+    const source = fs.read<string>(path) catch (code) {
         throw ManagedSelectionError.read_failure;
     };
     const raw = analyze_module_state_raw(source, path) catch (code) {
@@ -436,7 +436,7 @@ fn assignment_unverified(path: string, name: string): bool ! ManagedSelectionErr
         source_path = published.path;
         local_name = published.name;
     }
-    const source = fs.read_file(source_path) catch (code) {
+    const source = fs.read<string>(source_path) catch (code) {
         throw ManagedSelectionError.read_failure;
     };
     const raw = analyze_module_state_raw(source, source_path) catch (code) {
@@ -496,7 +496,7 @@ fn published_local(path: string, name: string): PublishedLocal ! ManagedSelectio
                 path: valid_text.from_bytes(lookup.path.bytes()),
                 name: valid_text.from_bytes(lookup.name.bytes())
             });
-            const source = fs.read_file(lookup.path) catch (code) {
+            const source = fs.read<string>(lookup.path) catch (code) {
                 throw ManagedSelectionError.read_failure;
             };
             const raw = analyze_module_state_raw(source, lookup.path) catch (code) {
@@ -651,7 +651,7 @@ fn exported_names(path: string): List<string> !ManagedSelectionError {
             continue;
         }
         visited.push(valid_text.from_bytes(current.bytes()));
-        const source = fs.read_file(current) catch (code) {
+        const source = fs.read<string>(current) catch (code) {
             throw ManagedSelectionError.read_failure;
         };
         const raw = analyze_module_state_raw(source, current) catch (code) {
