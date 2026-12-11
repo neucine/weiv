@@ -38,7 +38,7 @@ pub fn collect(root_dir: string, entry_path: string): ComponentGraph ! GraphErro
         const output = module_path(root, path) catch (code) {
             throw GraphError.invalid_path;
         };
-        const source = fs.read_file(path) catch (code) {
+        const source = fs.read<string>(path) catch (code) {
             throw GraphError.missing_source;
         };
         const sfc = parse_sfc(source.bytes()) catch (code) {

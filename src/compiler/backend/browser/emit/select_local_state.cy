@@ -52,7 +52,7 @@ fn decode_dependency(value: &const Value): LocalDependency ! ScriptDecodeError {
 fn decode_shape_kind(value: &const Value): ?string ! ScriptDecodeError {
     return switch value {
         .object(object) => {
-            const index = object.find("kind");
+            const index = object.find_index("kind");
             if index is none {
                 return none;
             }

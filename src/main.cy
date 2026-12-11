@@ -113,7 +113,7 @@ fn write_usage(): void {
 
 fn write_output(path: ?string, data: string): bool {
     if path is output {
-        fs.write_file(output, data) catch (code) {
+        fs.write(output, data) catch (code) {
             write_error_line("Cannot write output file");
             return false;
         };
@@ -189,7 +189,7 @@ fn emit_ast_document(source: string, path: string, output: ?string, sfc: &const 
 }
 
 fn run_emit_ast(path: string, output: ?string, json: bool): i32 {
-    const source = fs.read_file(path) catch (code) {
+    const source = fs.read<string>(path) catch (code) {
         write_cli_failure("emit ast", path, "cli.read_failed", "sfc_parse", "emit ast", fs_error_label(code), json);
         return 1;
     };
@@ -232,7 +232,7 @@ fn empty_manifests(): ComponentManifests {
 }
 
 fn compile_direct(path: string, action: string, json: bool): ?ComponentCompileReport {
-    const source = fs.read_file(path) catch (code) {
+    const source = fs.read<string>(path) catch (code) {
         write_cli_failure(action, path, "cli.read_failed", "sfc_parse", action, fs_error_label(code), json);
         return none;
     };
@@ -269,7 +269,7 @@ fn run_validate_app_direct(path: string, report_json: bool, diagnostics_json: bo
     const root = dirname(entry_path);
     var diagnostics = list<ProjectDiagnostic>();
     const graph = collect(root, entry_path) catch (code) {
-        const source = fs.read_file(entry_path) catch (read_code) {
+        const source = fs.read<string>(entry_path) catch (read_code) {
             write_cli_failure("validate app", path, "app.validate_failed", "bundle", "validate app", fs_error_label(read_code), diagnostics_json);
             return 1;
         };
@@ -568,7 +568,7 @@ fn module_cell_error_label(code: JavaScriptError): string {
 fn runtime_complete(path: string): bool {
     const names: [6]string = ["binding.js", "cell.js", "index.js", "observable.js", "reactive-core.js", "router.js"];
     for name in names {
-        const _ = fs.read_file($"{path}/{name}") catch (code) {
+        const _ = fs.read<string>($"{path}/{name}") catch (code) {
             return false;
         };
     }
@@ -793,7 +793,7 @@ fn write_app_module_diagnostics(graph: &const ComponentGraph, json: bool, includ
                         }
                         if not seen {
                             visited.push(valid_text.from_bytes(path.bytes()));
-                            const source = fs.read_file(path) catch (code) {
+                            const source = fs.read<string>(path) catch (code) {
                                 import_index = import_index + 1;
                                 continue;
                             };
@@ -1003,7 +1003,7 @@ fn main(): i32 {
         if emit_cells_compat_mode {
             path_index = 3;
         }
-        const source = fs.read_file(args[path_index]) catch (code) {
+        const source = fs.read<string>(args[path_index]) catch (code) {
             io.write_line("Cannot read JavaScript module");
             return 1;
         };
@@ -1046,7 +1046,7 @@ fn main(): i32 {
         if emit_ast_mode {
             return run_emit_ast(args[path_index], output, json_diagnostics);
         }
-        const source = fs.read_file(args[path_index]) catch (code) {
+        const source = fs.read<string>(args[path_index]) catch (code) {
             write_cli_failure("emit sir", args[path_index], "cli.read_failed", "sfc_parse", "emit sir", fs_error_label(code), json_diagnostics);
             return 1;
         };
@@ -1057,7 +1057,7 @@ fn main(): i32 {
         return run_emit_sir(args[path_index], output, &report, json_diagnostics);
     }
     if analyze_script_mode {
-        const source = fs.read_file(args[analyze_script_path_index]) catch (code) {
+        const source = fs.read<string>(args[analyze_script_path_index]) catch (code) {
             write_cli_failure("analyze script", args[analyze_script_path_index], "cli.read_failed", "script_facts", "analyze script", fs_error_label(code), json_diagnostics);
             return 1;
         };
@@ -1069,7 +1069,7 @@ fn main(): i32 {
         return 0;
     }
     if analyze_module_mode {
-        const source = fs.read_file(args[3]) catch (code) {
+        const source = fs.read<string>(args[3]) catch (code) {
             write_cli_failure("analyze module-state", args[3], "cli.read_failed", "script_facts", "analyze module-state", fs_error_label(code), json_diagnostics);
             return 1;
         };
@@ -1212,7 +1212,7 @@ fn main(): i32 {
     const root = dirname(entry);
     const graph = collect(root, entry) catch (code) {
         if code == GraphError.script_analysis or code == GraphError.invalid_component {
-            const source = fs.read_file(entry) catch (read_code) {
+            const source = fs.read<string>(entry) catch (read_code) {
                 io.write_line("Cannot collect component graph");
                 return 1;
             };

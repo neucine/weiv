@@ -12,7 +12,7 @@ pub enum ScriptDecodeError {
 }
 
 pub fn required(object: &const Object, key: string): &const Value ! ScriptDecodeError {
-    const index = object.find(key);
+    const index = object.find_index(key);
     if index is none {
         throw ScriptDecodeError.missing_field;
     }
@@ -132,7 +132,7 @@ pub fn record_field<T>(object: &const Object, key: string, decode_item: fn (&con
 }
 
 pub fn default_records<T>(object: &const Object, key: string, decode_item: fn (&const Value): T ! ScriptDecodeError): List<T>!ScriptDecodeError {
-    const index = object.find(key);
+    const index = object.find_index(key);
     if index is none {
         return list<T>();
     }
