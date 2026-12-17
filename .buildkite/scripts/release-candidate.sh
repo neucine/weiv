@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+if [ -n "${CYNA:-}" ] && [ "${CYNA#*/}" != "$CYNA" ]; then
+  export PATH="$(dirname "$CYNA"):$PATH"
+fi
 export PATH="/opt/neucine-release-tools/bun/bin:$HOME/.cargo/bin:/opt/homebrew/bin:$HOME/.bun/bin:$HOME/.cyna/current/bin:$PATH"
 for node_bin in "$HOME"/.nvm/versions/node/v22*/bin /opt/neucine-release-tools/node*/bin; do
   if [ -x "$node_bin/npm" ]; then
@@ -26,10 +29,11 @@ else
 fi
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || exit 1
 test "$(git rev-parse HEAD)" = "${BUILDKITE_COMMIT:?Buildkite commit required}"
-cyna_version="${CYNA_VERSION:-0.9.3}"
+cyna_version="${CYNA_VERSION:-0.9.4}"
+expected_cyna_version="${CYNA_EXPECT_VERSION:-$cyna_version}"
 installed_cyna="$(cyna version)"
-if [ "$installed_cyna" != "cyna $cyna_version" ]; then
-  echo "Expected Cyna $cyna_version on $HOSTNAME, found $installed_cyna. Prepare the runner before starting the build." >&2
+if [ "$installed_cyna" != "cyna $expected_cyna_version" ]; then
+  echo "Expected Cyna $expected_cyna_version on $HOSTNAME, found $installed_cyna. Prepare the runner before starting the build." >&2
   exit 1
 fi
 npm ci --ignore-scripts --no-audit --no-fund
@@ -38,7 +42,11 @@ npm ci --prefix packages/vscode-extension --ignore-scripts --no-audit --no-fund
 npm test --prefix packages/vscode-extension
 node tools/release.mjs plan --version="$version" --preflight-only
 if [ "$platform" = linux ]; then
-  "$HOME/.cyna/current/llvm/bin/clang" --version
+  cyna_prefix="$HOME/.cyna/current"
+  if [ -n "${CYNA:-}" ] && [ "${CYNA#*/}" != "$CYNA" ]; then
+    cyna_prefix="$(cd "$(dirname "$CYNA")/.." && pwd)"
+  fi
+  "$cyna_prefix/llvm/bin/clang" --version
   cyna check cyna.release.linux.toml
   npm run build:cyna
 fi
