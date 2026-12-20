@@ -13,7 +13,7 @@ Compiler-first `.weiv` tooling in one package:
 npm i -D weivjs
 ```
 
-The 0.1.3 release targets macOS arm64, Linux x64 GNU, and Windows x64 GNU.
+The 0.2.0 release targets macOS arm64, Linux x64 GNU, and Windows x64 GNU.
 Other native targets return an unsupported-platform error until their packages
 are available.
 
@@ -53,7 +53,7 @@ You can build normal components without any `weiv:*` imports.
   </section>
 </template>
 
-<script>
+<script lang="ts">
   let title = "Hello Weiv";
   let count = 0;
   function increment() {

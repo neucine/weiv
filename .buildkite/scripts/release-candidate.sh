@@ -29,7 +29,7 @@ else
 fi
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || exit 1
 test "$(git rev-parse HEAD)" = "${BUILDKITE_COMMIT:?Buildkite commit required}"
-cyna_version="${CYNA_VERSION:-0.9.4}"
+cyna_version="${CYNA_VERSION:-0.10.0}"
 expected_cyna_version="${CYNA_EXPECT_VERSION:-$cyna_version}"
 installed_cyna="$(cyna version)"
 if [ "$installed_cyna" != "cyna $expected_cyna_version" ]; then

@@ -67,11 +67,15 @@ if (rustTarget) {
     copyFileSync(source, resolve(linkDir, name));
   }
 }
-execFileSync(compiler, ["build", manifest, "--output", output, "--verbose", "--timings"], {
-  cwd: repoRoot,
-  env,
-  stdio: "inherit",
-});
+execFileSync(
+  compiler,
+  ["build", manifest, "--output", output, "--cross-module", "lto", "--verbose", "--timings"],
+  {
+    cwd: repoRoot,
+    env,
+    stdio: "inherit",
+  },
+);
 if (platformPackage) {
   mkdirSync(dirname(platformPackage), { recursive: true });
   copyFileSync(output, platformPackage);

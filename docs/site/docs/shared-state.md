@@ -5,7 +5,7 @@ ownership and lifetimes differ: shared state can outlive a component, and each
 component owns its subscriptions.
 
 ::: info Package version
-The managed default is available in the published `0.1.3` compiler and runtime.
+The managed default is available in the published `0.2.0` compiler and runtime.
 :::
 
 ## Managed project state
