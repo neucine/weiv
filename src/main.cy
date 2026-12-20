@@ -26,7 +26,7 @@ import { decode as decode_module_cells } from .compiler.backend.browser.emit.js_
 import { JavaScriptError } from .compiler.backend.browser.emit.javascript_errors;
 import { ComponentManifests, ComponentSlotManifest } from .compiler.sema.component_manifests;
 import { dirname } from std.path;
-import { normalize, absolute } from .compiler.project.resolve_component_path;
+import { normalize, absolute as is_absolute } from .compiler.project.resolve_component_path;
 import { resolve_local } from .compiler.project.module_graph;
 import { collect, GraphError } from .compiler.project.collect_component_graph;
 import { ComponentGraph, ComponentNode } from .compiler.project.component_graph;
@@ -1092,7 +1092,7 @@ fn main(): i32 {
         if runtime_dir is path {
             runtime_for_manifest = path;
         }
-        if not absolute(runtime_for_manifest) {
+        if not is_absolute(runtime_for_manifest) {
             runtime_for_manifest = $"{cwd_for_manifest}/{runtime_for_manifest}";
         }
         if not runtime_complete(runtime_for_manifest) {
@@ -1104,7 +1104,7 @@ fn main(): i32 {
             io.write_line("Invalid output path");
             return 1;
         }
-        if not absolute(output_for_manifest) {
+        if not is_absolute(output_for_manifest) {
             output_for_manifest = $"{cwd_for_manifest}/{output_for_manifest}";
         }
         emit_managed_project(args[3], output_for_manifest, runtime_for_manifest) catch (code) {
@@ -1151,7 +1151,7 @@ fn main(): i32 {
         io.write_line("Invalid entry path");
         return 1;
     }
-    if not absolute(entry_arg) {
+    if not is_absolute(entry_arg) {
         entry_path = $"{cwd}/{entry_arg}";
     }
     const entry = normalize(entry_path) catch (code) {
@@ -1403,7 +1403,7 @@ fn main(): i32 {
         if runtime_dir is path {
             runtime = path;
         }
-        if not absolute(runtime) {
+        if not is_absolute(runtime) {
             runtime = $"{cwd}/{runtime}";
         }
         var preview_output = "dist";
@@ -1423,7 +1423,7 @@ fn main(): i32 {
             io.write_line("Invalid output path");
             return 1;
         }
-        if not absolute(preview_output) {
+        if not is_absolute(preview_output) {
             preview_output = $"{cwd}/{preview_output}";
         }
         if not runtime_complete(runtime) {
@@ -1456,7 +1456,7 @@ fn main(): i32 {
         io.write_line("Invalid output path");
         return 1;
     }
-    if not absolute(output_arg) {
+    if not is_absolute(output_arg) {
         output_path = $"{cwd}/{output_arg}";
     }
     const output = normalize(output_path) catch (code) {
@@ -1470,7 +1470,7 @@ fn main(): i32 {
             io.write_line("Invalid runtime directory");
             return 1;
         }
-        if not absolute(runtime_arg) {
+        if not is_absolute(runtime_arg) {
             runtime_path = $"{cwd}/{runtime_arg}";
         }
         const runtime = normalize(runtime_path) catch (code) {
