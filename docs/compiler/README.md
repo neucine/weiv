@@ -7,7 +7,7 @@ Windows x64 GNU.
 
 ## Build and verify
 
-From the repository root, with Cyna 0.9.4, Cargo, and the macOS SDK installed:
+From the repository root, with Cyna 0.10.0, Cargo, and the macOS SDK installed:
 
 ```sh
 npm run build:cyna
