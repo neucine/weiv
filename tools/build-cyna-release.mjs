@@ -69,7 +69,15 @@ if (rustTarget) {
 }
 execFileSync(
   compiler,
-  ["build", manifest, "--output", output, "--cross-module", "lto", "--verbose", "--timings"],
+  [
+    "build",
+    manifest,
+    "--output",
+    output,
+    ...(process.platform === "win32" ? [] : ["--cross-module", "lto"]),
+    "--verbose",
+    "--timings",
+  ],
   {
     cwd: repoRoot,
     env,
