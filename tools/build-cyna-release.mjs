@@ -74,7 +74,7 @@ execFileSync(
     manifest,
     "--output",
     output,
-    ...(process.platform === "win32" ? [] : ["--cross-module", "lto"]),
+    ...(process.platform === "darwin" ? ["--cross-module", "lto"] : []),
     "--verbose",
     "--timings",
   ],
