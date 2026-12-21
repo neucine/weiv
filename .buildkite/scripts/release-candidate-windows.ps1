@@ -6,6 +6,12 @@ if ($LASTEXITCODE -ne 0) { throw 'Checkout line ending setup failed' }
 # Buildkite cleans untracked checkout files between builds. Keep compiler outputs
 # outside the checkout and recreate only the directory junctions each time.
 $cacheRoot = 'C:\neucine-tools\cache\weiv'
+if (Get-Command Get-MpPreference -ErrorAction SilentlyContinue) {
+  $excludedPaths = @(Get-MpPreference).ExclusionPath
+  if ($excludedPaths -notcontains $cacheRoot) {
+    Add-MpPreference -ExclusionPath $cacheRoot
+  }
+}
 foreach ($cache in @(
   @{ Link = 'libs/parser-backend/target'; Store = 'cargo-target' },
   @{ Link = '.cyna-cache'; Store = "cyna-cache-$env:BUILDKITE_COMMIT" }
