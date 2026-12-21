@@ -36,11 +36,14 @@ fi
 test "$(git rev-parse HEAD)" = "${BUILDKITE_COMMIT:?Buildkite commit required}"
 cyna_version="${CYNA_VERSION:-0.10.0}"
 expected_cyna_version="${CYNA_EXPECT_VERSION:-$cyna_version}"
+cyna_root="$HOME/.cyna/$expected_cyna_version"
+if [ "${CYNA_REUSE_CACHE:-0}" != 1 ]; then
+  rm -rf "$cyna_root"
+fi
 if ! installed_cyna="$(cyna version 2>&1)"; then
   installed_cyna=""
 fi
 if [ "$installed_cyna" != "cyna $expected_cyna_version" ]; then
-  cyna_root="$HOME/.cyna/$expected_cyna_version"
   cyna_exe="$cyna_root/bin/cyna"
   if [ ! -x "$cyna_exe" ]; then
     cyna_archive="$(mktemp "${TMPDIR:-/tmp}/cyna.XXXXXX")"
