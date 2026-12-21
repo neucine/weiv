@@ -54,7 +54,7 @@ if [ "$installed_cyna" != "cyna $expected_cyna_version" ]; then
     rm -rf "$cyna_staging" "$cyna_archive"
   fi
   export PATH="$cyna_root/bin:$cyna_root/llvm/bin:$PATH"
-  installed_cyna="$(cyna version)"
+  installed_cyna="$(cyna version 2>&1)"
 fi
 if [ "$installed_cyna" != "cyna $expected_cyna_version" ]; then
   echo "Expected Cyna $expected_cyna_version on $HOSTNAME, found $installed_cyna. Prepare the runner before starting the build." >&2
