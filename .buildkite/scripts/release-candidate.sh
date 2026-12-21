@@ -36,7 +36,7 @@ fi
 test "$(git rev-parse HEAD)" = "${BUILDKITE_COMMIT:?Buildkite commit required}"
 cyna_version="${CYNA_VERSION:-0.10.0}"
 expected_cyna_version="${CYNA_EXPECT_VERSION:-$cyna_version}"
-if ! installed_cyna="$(cyna version 2>/dev/null)"; then
+if ! installed_cyna="$(cyna version 2>&1)"; then
   installed_cyna=""
 fi
 if [ "$installed_cyna" != "cyna $expected_cyna_version" ]; then
