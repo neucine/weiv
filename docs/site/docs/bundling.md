@@ -3,7 +3,7 @@
 The published `weivjs` package includes bundler adapters for both Vite and Bun.
 
 ::: info Package version
-The managed default is available in the published `0.1.3` compiler and runtime.
+The managed default is available in the published `0.2.0` compiler and runtime.
 :::
 
 Install the package first:

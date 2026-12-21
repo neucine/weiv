@@ -4,7 +4,7 @@ The managed default uses one observable notification and scheduling core for
 local state, managed project shared state and compatible explicit observables.
 
 ::: info Package version
-The managed default is available in the published `0.1.3` compiler and runtime.
+The managed default is available in the published `0.2.0` compiler and runtime.
 :::
 
 ## State now, DOM in a microtask

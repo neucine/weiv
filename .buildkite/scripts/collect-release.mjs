@@ -19,13 +19,14 @@ function samePackageFiles(left, right) {
     execFileSync("tar", ["-tzf", file], { encoding: "utf8" })
       .trim()
       .split("\n")
+      .filter(name => !name.endsWith("/"))
       .sort();
   const leftNames = names(left);
   const rightNames = names(right);
   if (leftNames.length !== rightNames.length || leftNames.some((name, index) => name !== rightNames[index]))
     return false;
   return leftNames.every(name => {
-    if (!name.startsWith("package/") || name.endsWith("/")) return false;
+    if (!name.startsWith("package/")) return false;
     const leftBytes = execFileSync("tar", ["-xOzf", left, name]);
     const rightBytes = execFileSync("tar", ["-xOzf", right, name]);
     return leftBytes.equals(rightBytes);

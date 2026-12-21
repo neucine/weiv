@@ -6,7 +6,7 @@ observable tracking and scheduling core. External mutable state needs a known
 observable or subscription contract.
 
 ::: info Package version
-The managed default is available in the published `0.1.3` compiler and runtime.
+The managed default is available in the published `0.2.0` compiler and runtime.
 :::
 
 ## Local state

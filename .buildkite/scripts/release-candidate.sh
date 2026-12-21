@@ -16,7 +16,12 @@ for tool in node npm bun cargo; do
 done
 platform="${1:?expected macos or linux}"
 case "$platform:$(uname -s):$(uname -m)" in
-  macos:Darwin:arm64|linux:Linux:x86_64) ;;
+  macos:Darwin:arm64)
+    cyna_host="aarch64-apple-darwin"
+    ;;
+  linux:Linux:x86_64)
+    cyna_host="x86_64-unknown-linux-gnu"
+    ;;
   *) echo "Wrong runner for $platform" >&2; exit 1 ;;
 esac
 branch="${BUILDKITE_BRANCH:?Buildkite branch required}"
@@ -29,9 +34,31 @@ else
 fi
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || exit 1
 test "$(git rev-parse HEAD)" = "${BUILDKITE_COMMIT:?Buildkite commit required}"
-cyna_version="${CYNA_VERSION:-0.9.4}"
+cyna_version="${CYNA_VERSION:-0.10.0}"
 expected_cyna_version="${CYNA_EXPECT_VERSION:-$cyna_version}"
-installed_cyna="$(cyna version)"
+cyna_root="$HOME/.cyna/$expected_cyna_version"
+if [ "${CYNA_REUSE_CACHE:-0}" != 1 ]; then
+  rm -rf "$cyna_root"
+fi
+if ! installed_cyna="$(cyna version 2>&1)"; then
+  installed_cyna=""
+fi
+if [ "$installed_cyna" != "cyna $expected_cyna_version" ]; then
+  cyna_exe="$cyna_root/bin/cyna"
+  if [ ! -x "$cyna_exe" ]; then
+    cyna_archive="$(mktemp "${TMPDIR:-/tmp}/cyna.XXXXXX")"
+    cyna_staging="$(mktemp -d "${TMPDIR:-/tmp}/cyna.XXXXXX")"
+    curl --fail --location --retry 2 --silent --show-error \
+      "https://downloads.cyna.dev/distributions/$expected_cyna_version/$cyna_host.tar.gz" \
+      --output "$cyna_archive"
+    mkdir -p "$cyna_root"
+    tar -xzf "$cyna_archive" -C "$cyna_staging"
+    cp -R "$cyna_staging/$cyna_host/." "$cyna_root/"
+    rm -rf "$cyna_staging" "$cyna_archive"
+  fi
+  export PATH="$cyna_root/bin:$cyna_root/llvm/bin:$PATH"
+  installed_cyna="$(cyna version 2>&1)"
+fi
 if [ "$installed_cyna" != "cyna $expected_cyna_version" ]; then
   echo "Expected Cyna $expected_cyna_version on $HOSTNAME, found $installed_cyna. Prepare the runner before starting the build." >&2
   exit 1

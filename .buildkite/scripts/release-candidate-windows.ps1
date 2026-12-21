@@ -8,7 +8,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Checkout line ending setup failed' }
 $cacheRoot = 'C:\neucine-tools\cache\weiv'
 foreach ($cache in @(
   @{ Link = 'libs/parser-backend/target'; Store = 'cargo-target' },
-  @{ Link = '.cyna-cache'; Store = 'cyna-cache' }
+  @{ Link = '.cyna-cache'; Store = "cyna-cache-$env:BUILDKITE_COMMIT" }
 )) {
   $link = Join-Path (Get-Location).Path $cache.Link
   $store = Join-Path $cacheRoot $cache.Store
@@ -41,7 +41,7 @@ if ($env:BUILDKITE_BRANCH -match '^release/v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)$'
 if (-not [Environment]::Is64BitOperatingSystem -or $env:OS -ne 'Windows_NT') {
   throw 'Windows x64 runner required'
 }
-$cynaVersion = if ($env:CYNA_VERSION) { $env:CYNA_VERSION } else { '0.9.4' }
+$cynaVersion = if ($env:CYNA_VERSION) { $env:CYNA_VERSION } else { '0.10.0' }
 $uri = "https://downloads.cyna.dev/distributions/$cynaVersion/x86_64-pc-windows-gnu.zip"
 $env:HOME = $env:USERPROFILE
 $install = Join-Path $env:HOME ".cyna\$cynaVersion"

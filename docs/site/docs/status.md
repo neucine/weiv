@@ -7,7 +7,7 @@ The current source uses bounded managed reactivity as its only model for CLI com
 and app emission, the development server, and Vite/Bun plugins.
 
 ::: info Package version
-The managed default is available in the published `0.1.3` compiler and runtime.
+The managed default is available in the published `0.2.0` compiler and runtime.
 :::
 
 ## Managed reactivity
