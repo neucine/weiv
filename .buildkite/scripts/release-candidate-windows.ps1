@@ -8,7 +8,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Checkout line ending setup failed' }
 $cacheRoot = 'C:\neucine-tools\cache\weiv'
 foreach ($cache in @(
   @{ Link = 'libs/parser-backend/target'; Store = 'cargo-target' },
-  @{ Link = '.cyna-cache'; Store = 'cyna-cache' }
+  @{ Link = '.cyna-cache'; Store = "cyna-cache-$env:BUILDKITE_COMMIT" }
 )) {
   $link = Join-Path (Get-Location).Path $cache.Link
   $store = Join-Path $cacheRoot $cache.Store
