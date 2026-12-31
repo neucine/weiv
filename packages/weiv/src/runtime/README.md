@@ -48,13 +48,13 @@ initial publication; `publish(name, value)` updates it through the common schedu
 its expression result. These are compiler internals. The default `emit app` build selects managed module declarations and connects publisher
 subscriptions; the architecture reference defines the bounded contract.
 
-Current source supplies internal `createCell(value)` storage and
-`createCellScope(update)` subscription lifetimes. A cell is an observable record
-with a `value` property: scalar writes, root replacement, and tracked nested
-member writes use the existing observable graph and the shared scheduler. Existing
-observables retain proxy identity when used as initial or replacement values.
-The cell establishes its root parent edge before any consumer reads it.
+The compiler uses `createCell(value)` for managed bindings. A cell holds the
+current value and keeps its subscriptions when that value changes type.
+Primitive values use direct storage. For mutable records and arrays, Weiv
+tracks nested writes through proxies. Assigning an existing observable preserves
+its proxy identity. Both kinds of writes use the same scheduler.
 
+`createCellScope(update)` groups subscriptions for one component.
 A scope watches cells by dependency key, merges notifications into one owner job,
 and passes the changed keys to its update callback. Disposal cancels queued work
 and releases subscriptions without destroying shared values. Watching through a
@@ -190,7 +190,7 @@ router.beforeEach(async ({ from, to }) => {
 
 ## Integration
 
-Weiv component integration currently relies on the observable brand and metadata
-contract directly rather than importing these helper wrappers from
-`weiv:observable`. The router works with any module that exports
+Generated components subscribe to managed cells and recognized imported
+observables. Destroying a component disposes its scope and cancels pending
+updates. The router works with modules that export
 `mountIntoBoundary(start, end, props)`.
