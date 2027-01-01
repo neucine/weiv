@@ -39,32 +39,32 @@ Semantics:
 For the timing of observable notifications versus component DOM updates, see
 [Managed state timing and migration](../../README.md#state-contract-managed-reactivity-by-default).
 
-## Internal boxes (`box.ts`)
+## Internal cells (`cell.ts`)
 
 `createModuleState()` owns private companion-module publisher slots for the
-managed module transform. `getBox(name)` returns a stable slot even before
+managed module transform. `getCell(name)` returns a stable slot even before
 initial publication; `publish(name, value)` updates it through the common scheduler.
 `afterModuleWrite()` publishes only after a successful source write and retains
 its expression result. These are compiler internals. The default `emit app` build selects managed module declarations and connects publisher
 subscriptions; the architecture reference defines the bounded contract.
 
-The compiler uses `createBox(value)` for managed bindings. A box holds the
+The compiler uses `createCell(value)` for managed bindings. A cell holds the
 current value and keeps its subscriptions when that value changes type.
 Primitive values use direct storage. For mutable records and arrays, Weiv
 tracks nested writes through proxies. Assigning an existing observable preserves
 its proxy identity. Both kinds of writes use the same scheduler.
 
-`createBoxScope(update)` groups subscriptions for one component.
-A scope watches boxes by dependency key, merges notifications into one owner job,
+`createCellScope(update)` groups subscriptions for one component.
+A scope watches cells by dependency key, merges notifications into one owner job,
 and passes the changed keys to its update callback. Disposal cancels queued work
 and releases subscriptions without destroying shared values. Watching through a
 disposed scope throws. These APIs are internal modules, not public exports or a
-new authoring syntax; ordinary compilation lowers selected local bindings to boxes
+new authoring syntax; ordinary compilation lowers selected local bindings to cells
 by default, as tracked in the architecture repository.
 
-Explicit snapshots produced by this runtime may be stored as immutable box
+Explicit snapshots produced by this runtime may be stored as immutable cell
 values. Their nested objects remain unproxied and frozen. Mutating the original
-source does not change the captured value; replacing the box with a new snapshot
+source does not change the captured value; replacing the cell with a new snapshot
 notifies normally. Calling `observable()` on a snapshot still rejects an attempt
 to treat it as mutable state.
 
@@ -88,7 +88,7 @@ subscription adapter when a library retains raw references.
 Compatible runtime copies in one realm share versioned graph, snapshot and scheduler
 registries. They preserve proxy identity and one notification queue even when
 bundled independently. Unversioned/incompatible branded values are rejected by
-observable/box consumption with a runtime-compatibility error; `isObservable()`
+observable/cell consumption with a runtime-compatibility error; `isObservable()`
 returns false. `snapshot()` explicitly transfers their enumerable data into a
 local immutable view without trusting foreign metadata. Different realms and
 incompatible protocol revisions must use that transfer or an explicit adapter.
@@ -99,7 +99,7 @@ Current source uses a shared scheduler for observable notifications. It captures
 all pending root notifications before delivery, then runs queued owner jobs once
 per wave. Owner jobs can be cancelled; replacing a captured job defers the new
 registration to the next wave. Default component output subscribes local and shared
-state through one box scope. The former synchronous owned-boundary checks,
+state through one cell scope. The former synchronous owned-boundary checks,
 callback/timer wrappers and private observable listener bridge have been removed.
 
 Errors from preparation, delivery, and jobs are collected while independent work
@@ -190,7 +190,7 @@ router.beforeEach(async ({ from, to }) => {
 
 ## Integration
 
-Generated components subscribe to managed boxes and recognized imported
+Generated components subscribe to managed cells and recognized imported
 observables. Destroying a component disposes its scope and cancels pending
 updates. The router works with modules that export
 `mountIntoBoundary(start, end, props)`.

@@ -117,7 +117,7 @@ pub fn emit_with_selection(component: &const BrowserComponent, overrides: &const
     const imports = emit_imports(&component.unit.script.facts, overrides);
     const create = emit_dom(template, &component.render_tree, scope, &plan)!;
     var out = list<u8>();
-    append(&out, "import { isObservable as __weiv_isObservable, createBox as __weiv_createBox, createBoxScope as __weiv_createBoxScope, unbindBoxValue as __weiv_unbindBoxValue, normalizeBoxValue as __weiv_normalizeBoxValue, boxAssignmentTarget as __weiv_boxAssignmentTarget, bindingObject as __weiv_bindingObject, bindingIterator as __weiv_bindingIterator, initializeClassName as __weiv_initializeClassName } from \"weiv:cells\";\n");
+    append(&out, "import { isObservable as __weiv_isObservable, createCell as __weiv_createCell, createCellScope as __weiv_createCellScope, unbindCellValue as __weiv_unbindCellValue, normalizeCellValue as __weiv_normalizeCellValue, cellAssignmentTarget as __weiv_cellAssignmentTarget, bindingObject as __weiv_bindingObject, bindingIterator as __weiv_bindingIterator, initializeClassName as __weiv_initializeClassName } from \"weiv:cells\";\n");
     var publisher_index: usize = 0;
     var subscription_index: usize = 0;
     while subscription_index < selection.managed_subscriptions.len() {

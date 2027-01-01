@@ -52,10 +52,10 @@ depend on. A binding can be dirty because its reference changed, because a known
 in-place mutation happened, or because the compiler must conservatively assume
 it changed.
 
-### Box
+### Cell
 
-Storage for a managed binding. A box holds its current value and keeps track
-of who needs an update. See [How Boxes Work](./boxes.md).
+Storage for a managed binding. A cell holds its current value and keeps track
+of who needs an update. See [How Cells Work](./cells.md).
 
 ### Region
 

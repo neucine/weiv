@@ -30,7 +30,7 @@ Supported writes notify from template handlers, timers, Promises and external
 callbacks. They do not need `weivUpdate()` wrappers merely because the callback
 comes from outside Weiv.
 
-Follow [one click through a box](./boxes.md) to see how Weiv connects a
+Follow [one click through a cell](./cells.md) to see how Weiv connects a
 variable to the part of the page that displays it.
 
 ## Timing

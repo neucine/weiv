@@ -92,7 +92,7 @@ try {
     encoding: "utf8",
     stdio: "pipe",
   });
-  assert(managed.includes("__weiv_createBoxScope"));
+  assert(managed.includes("__weiv_createCellScope"));
   for (const removed of [
     "weivUpdate",
     "runOwnedBoundary",
@@ -139,7 +139,7 @@ try {
     [join(repo, "packages/weiv/bin/weiv.mjs"), "emit", "app", join(project, "Left.weiv"), join(temp, "cli")],
     { cwd: project, env: { ...process.env, WEIV_BINARY_PATH: binary }, stdio: "pipe" },
   );
-  assert(readFileSync(join(temp, "cli/Left.mjs"), "utf8").includes("__weiv_createBoxScope"));
+  assert(readFileSync(join(temp, "cli/Left.mjs"), "utf8").includes("__weiv_createCellScope"));
 
   // Existing application smoke: keep its source unchanged under the new default.
   const todoOutput = join(temp, "todomvc");
@@ -175,7 +175,7 @@ try {
   assert(first.code.includes("export * from"));
   const cached = /export \* from "([^"]+)"/.exec(first.code)[1];
   const native = await server.transformRequest(cached.startsWith("/@fs/") ? cached : `/@fs${cached}`);
-  assert(native.code.includes("__weiv_createBoxScope"));
+  assert(native.code.includes("__weiv_createCellScope"));
   const reloaded = new Promise((resolve, reject) => {
     const timer = setTimeout(
       () => reject(new Error("Shared-state edit did not rebuild/reload the managed dev graph")),

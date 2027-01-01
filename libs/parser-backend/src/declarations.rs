@@ -114,8 +114,8 @@ impl Pattern<'_> {
                 }
                 let value = if selected {
                     match self.mode {
-                    Mode::Cells=>format!("__weiv_createBox({value})"),
-                    Mode::Module=>format!("__weiv_initialModuleValue(__weiv_module,{name:?},__weiv_normalizeBoxValue({value}))"),
+                    Mode::Cells=>format!("__weiv_createCell({value})"),
+                    Mode::Module=>format!("__weiv_initialModuleValue(__weiv_module,{name:?},__weiv_normalizeCellValue({value}))"),
                 }
                 } else {
                     value

@@ -286,7 +286,7 @@ impl<'a> Cells<'a, '_> {
         self.ast.expression_call(
             SPAN,
             self.ast
-                .expression_identifier(SPAN, "__weiv_unbindBoxValue"),
+                .expression_identifier(SPAN, "__weiv_unbindCellValue"),
             None::<oxc_allocator::Box<'a, TSTypeParameterInstantiation<'a>>>,
             self.ast.vec1(Argument::from(expr)),
             false,
@@ -328,7 +328,7 @@ impl<'a> Cells<'a, '_> {
             self.ast.expression_call(
                 SPAN,
                 self.ast
-                    .expression_identifier(SPAN, "__weiv_boxAssignmentTarget"),
+                    .expression_identifier(SPAN, "__weiv_cellAssignmentTarget"),
                 None::<oxc_allocator::Box<'a, TSTypeParameterInstantiation<'a>>>,
                 self.ast.vec1(Argument::from(read)),
                 false,
@@ -446,7 +446,7 @@ impl<'a> VisitMut<'a> for Cells<'a, '_> {
             expr.right = self.ast.expression_call(
                 SPAN,
                 self.ast
-                    .expression_identifier(SPAN, "__weiv_normalizeBoxValue"),
+                    .expression_identifier(SPAN, "__weiv_normalizeCellValue"),
                 None::<oxc_allocator::Box<'a, TSTypeParameterInstantiation<'a>>>,
                 self.ast.vec1(Argument::from(value)),
                 false,
@@ -597,7 +597,7 @@ impl<'a> VisitMut<'a> for Cells<'a, '_> {
                 );
                 declaration.init = Some(self.ast.expression_call(
                     SPAN,
-                    self.ast.expression_identifier(SPAN, "__weiv_createBox"),
+                    self.ast.expression_identifier(SPAN, "__weiv_createCell"),
                     None::<oxc_allocator::Box<'a, TSTypeParameterInstantiation<'a>>>,
                     arguments,
                     false,
@@ -666,11 +666,11 @@ mod tests {
     #[test]
     fn lexical_shadowing_and_expression_writes() {
         let code = lower("let count = 0; function f(count) { return ++count; } const obj = {count}; count += 2; const old = count++;", "state.ts", &["count".into()]).unwrap();
-        assert!(code.contains("count = __weiv_createBox(0)"));
+        assert!(code.contains("count = __weiv_createCell(0)"));
         assert!(code.contains("return ++count;"));
         assert!(code.contains("count: count.value"));
-        assert!(code.contains("__weiv_boxAssignmentTarget(() => count).value += 2"));
-        assert!(code.contains("old = __weiv_boxAssignmentTarget(() => count).value++"));
+        assert!(code.contains("__weiv_cellAssignmentTarget(() => count).value += 2"));
+        assert!(code.contains("old = __weiv_cellAssignmentTarget(() => count).value++"));
     }
     #[test]
     fn uninitialized_bindings_do_not_capture_shadowed_undefined() {
@@ -680,15 +680,15 @@ mod tests {
             &["count".into()],
         )
         .unwrap();
-        assert!(code.contains("count = __weiv_createBox()"));
-        assert!(!code.contains("__weiv_createBox(undefined)"));
+        assert!(code.contains("count = __weiv_createCell()"));
+        assert!(!code.contains("__weiv_createCell(undefined)"));
     }
 
     #[test]
     fn patterns_and_loops_select_lexical_targets_and_preserve_default_names() {
         let code = lower("let count=0; ({count=()=>count}={}); ({value:count=class {static label=this.name}}={}); for([count] of [[1]]){} function shadow(count){({count}={count:2})}", "state.ts", &["count".into()]).unwrap();
-        assert!(code.contains("count: __weiv_boxAssignmentTarget(() => count).value"));
-        assert!(code.contains("for ([__weiv_boxAssignmentTarget(() => count).value]"));
+        assert!(code.contains("count: __weiv_cellAssignmentTarget(() => count).value"));
+        assert!(code.contains("for ([__weiv_cellAssignmentTarget(() => count).value]"));
         assert!(code.contains("[\"count\"]: () => count.value"));
         assert!(code.contains("__weiv_initializeClassName(this, \"count\")"));
         assert!(!code.contains("[\"count\"]: class"));
@@ -725,7 +725,7 @@ mod tests {
             "(__weiv_context)=>()=>count++",
         )
         .unwrap();
-        assert!(lowered.contains("__weiv_boxAssignmentTarget(() => count).value++"));
+        assert!(lowered.contains("__weiv_cellAssignmentTarget(() => count).value++"));
         for (source, names, expression, error) in [
             (
                 "const count=0;",

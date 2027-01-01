@@ -410,7 +410,7 @@ export async function loadModules(files: Record<string, string>) {
       join(dir, name),
       source.replaceAll(
         '"weiv:cells"',
-        JSON.stringify(new URL("../../packages/weiv/src/runtime/box.ts", import.meta.url).href),
+        JSON.stringify(new URL("../../packages/weiv/src/runtime/cell.ts", import.meta.url).href),
       ),
       "utf8",
     );

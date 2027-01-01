@@ -122,7 +122,7 @@ try {
       env: { ...process.env, WEIV_BINARY_PATH: "" },
     },
   );
-  if (!emitted.includes("__weiv_createBoxScope") || emitted.includes("const weivUpdate =")) {
+  if (!emitted.includes("__weiv_createCellScope") || emitted.includes("const weivUpdate =")) {
     throw new Error("Packed platform binary did not emit managed component state");
   }
 

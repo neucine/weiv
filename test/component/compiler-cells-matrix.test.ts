@@ -150,7 +150,7 @@ test("supported writes preserve native semantics across the mounted callback mat
       expect(warning.span.start).toBeGreaterThanOrEqual(0);
       expect(warning.message).toContain("observable or subscription adapter");
     }
-    const runtime = pathToFileURL(join(process.cwd(), "packages/weiv/src/runtime/box.ts")).href;
+    const runtime = pathToFileURL(join(process.cwd(), "packages/weiv/src/runtime/cell.ts")).href;
     const code = new TextDecoder().decode(compiled.stdout).replace('"weiv:cells"', JSON.stringify(runtime));
     const modules = await loadModules({ "Matrix.mjs": code });
     const { JSDOM } = require("jsdom");

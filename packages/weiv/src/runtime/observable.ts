@@ -91,7 +91,7 @@ function getObservableNode(value: unknown): NodeState | undefined {
   const direct = graph().proxyToNode.get(value) ?? graph().rawToNode.get(value);
   if (direct) return direct;
   const scalar = scalarSubscriptions.get(value);
-  if (scalar) return promoteBox(value, scalar);
+  if (scalar) return promoteCell(value, scalar);
   if (Reflect.get(value, graph().brand) != null) {
     throw new TypeError(
       "Incompatible Weiv observable runtime or realm; use one compatible runtime or snapshot() to transfer read-only data",
@@ -232,13 +232,13 @@ function createNode(target: object, root: RootState, listeners = new Set<Listene
 
 // Reuse the scheduler key and registrations so a queued scalar change and
 // nested writes in the same turn are delivered together, in the original order.
-function promoteBox(box: object, scalar: ScalarSubscriptions): NodeState {
-  const node = createNode(box, { pending: new Map(), owner: scalar }, scalar.listeners);
-  node.proxy = box;
+function promoteCell(cell: object, scalar: ScalarSubscriptions): NodeState {
+  const node = createNode(cell, { pending: new Map(), owner: scalar }, scalar.listeners);
+  node.proxy = cell;
 
-  defineObservableBrand(box, node);
-  graph().proxyToNode.set(box, node);
-  scalarSubscriptions.delete(box);
+  defineObservableBrand(cell, node);
+  graph().proxyToNode.set(cell, node);
+  scalarSubscriptions.delete(cell);
   if (scalar.pending) {
     scalar.pending = false;
     recordChange(node, "value");
@@ -247,33 +247,33 @@ function promoteBox(box: object, scalar: ScalarSubscriptions): NodeState {
   return node;
 }
 
-// Detach only after capturing this wave's paths. An embedded box still
+// Detach only after capturing this wave's paths. An embedded cell still
 // needs its graph to propagate future writes to its parents.
 function releaseScalarGraph(node: NodeState, scalar: ScalarSubscriptions) {
-  const box = node.target as { value: unknown };
-  if (node.parents.size || isObject(box.value)) return;
-  if (!Reflect.deleteProperty(box, graph().brand)) return;
-  graph().proxyToNode.delete(box);
-  scalarSubscriptions.set(box, scalar);
+  const cell = node.target as { value: unknown };
+  if (node.parents.size || isObject(cell.value)) return;
+  if (!Reflect.deleteProperty(cell, graph().brand)) return;
+  graph().proxyToNode.delete(cell);
+  scalarSubscriptions.set(cell, scalar);
   node.root.owner = undefined;
 }
 
-export function createObservableBox<T>(initial: T): { value: T } {
+export function createObservableCell<T>(initial: T): { value: T } {
   let current = initial;
   const scalar = new ScalarSubscriptions();
-  const box = {
+  const cell = {
     get value() {
       return current;
     },
     set value(next: T) {
       if (Object.is(current, next)) return;
-      if (!isObject(next) && scalarSubscriptions.has(box)) {
+      if (!isObject(next) && scalarSubscriptions.has(cell)) {
         current = next;
         scalar.notify();
         return;
       }
       validateObservableValue(next);
-      const node = getObservableNode(box)!;
+      const node = getObservableNode(cell)!;
       if (isObject(next) && !graph().snapshots.has(next)) {
         next = ensureObservableNode(next, node.root, node, "value").proxy as T;
         if (Object.is(current, next)) return;
@@ -283,13 +283,13 @@ export function createObservableBox<T>(initial: T): { value: T } {
       markChanged(node, "value");
     },
   };
-  scalarSubscriptions.set(box, scalar);
+  scalarSubscriptions.set(cell, scalar);
   if (isObject(initial) && !graph().snapshots.has(initial)) {
     validateObservableValue(initial);
-    const node = promoteBox(box, scalar);
+    const node = promoteCell(cell, scalar);
     current = ensureObservableNode(initial, node.root, node, "value").proxy as T;
   }
-  return box;
+  return cell;
 }
 
 function ensureObservableNode(
@@ -472,7 +472,7 @@ function isArrayIndex(key: PropertyKey): key is string {
 export function observable<T extends object>(value: T): T {
   if (isObject(value) && graph().snapshots.has(value))
     throw new TypeError(
-      "observable() cannot make an explicit snapshot mutable; store it as a read-only box value instead",
+      "observable() cannot make an explicit snapshot mutable; store it as a read-only cell value instead",
     );
   if (!isObject(value)) throw new TypeError("observable() expects a plain object or array");
   const existing = getObservableNode(value);

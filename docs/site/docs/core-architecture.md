@@ -51,7 +51,7 @@ The package has four main layers:
 | Build integration | CLI app builds plus Vite and Bun adapters that compile component graphs and managed project modules together |
 | Runtime | Component mounting and destruction, observable state, microtask scheduling, direct DOM patches, and routing |
 
-[How Boxes Work](./boxes.md) traces a counter from a template expression to a
+[How Cells Work](./cells.md) traces a counter from a template expression to a
 scheduled text update.
 
 ## Compilation pipeline
@@ -198,7 +198,7 @@ which regions and where mutations enter the update graph.
 | Area | Location |
 | --- | --- |
 | Compiler entry and pipeline | `src/` |
-| Rust script and box analysis | `libs/parser-backend/` |
+| Rust script and cell analysis | `libs/parser-backend/` |
 | Runtime and bundler adapters | `packages/weiv/src/` |
 | Public CLI launcher | `packages/weiv/bin/` |
 | Generated runtime typings | `packages/weiv/types/` |

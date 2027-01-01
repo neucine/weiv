@@ -38,7 +38,7 @@ function emit(path: string) {
 async function fixture(path = "test/examples/basic/compiler-cells.weiv") {
   const result = emit(path);
   if (result.exitCode) throw new Error(new TextDecoder().decode(result.stderr));
-  const runtime = pathToFileURL(join(process.cwd(), "packages/weiv/src/runtime/box.ts")).href;
+  const runtime = pathToFileURL(join(process.cwd(), "packages/weiv/src/runtime/cell.ts")).href;
   const observableRuntime = pathToFileURL(
     join(process.cwd(), "packages/weiv/src/runtime/observable.ts"),
   ).href;
@@ -393,7 +393,7 @@ test("assignment targets preserve early-write timing and anonymous default names
   try {
     const result = emit(path);
     expect(result.exitCode).toBe(0);
-    const runtime = pathToFileURL(join(process.cwd(), "packages/weiv/src/runtime/box.ts")).href;
+    const runtime = pathToFileURL(join(process.cwd(), "packages/weiv/src/runtime/cell.ts")).href;
     const compiled = join(dir, "compiled.mjs");
     writeFileSync(
       compiled,
@@ -439,7 +439,7 @@ test("destructuring declarations initialize each binding before subsequent extra
   try {
     const result = emit(path);
     if (result.exitCode) throw Error(new TextDecoder().decode(result.stderr));
-    const runtime = pathToFileURL(join(process.cwd(), "packages/weiv/src/runtime/box.ts")).href;
+    const runtime = pathToFileURL(join(process.cwd(), "packages/weiv/src/runtime/cell.ts")).href;
     writeFileSync(
       join(dir, "compiled.mjs"),
       new TextDecoder().decode(result.stdout).replace('"weiv:cells"', JSON.stringify(runtime)),
@@ -804,7 +804,7 @@ test("inline writes reject readonly bindings and readonly loop aliases", () => {
 test("experimental local and imported shared state render once through one scope", async () => {
   const result = emit("test/examples/basic/compiler-cells-import.weiv");
   if (result.exitCode) throw new Error(new TextDecoder().decode(result.stderr));
-  const runtime = pathToFileURL(join(process.cwd(), "packages/weiv/src/runtime/box.ts")).href;
+  const runtime = pathToFileURL(join(process.cwd(), "packages/weiv/src/runtime/cell.ts")).href;
   const observable = pathToFileURL(join(process.cwd(), "packages/weiv/src/runtime/observable.ts")).href;
   const code = new TextDecoder().decode(result.stdout).replace('"weiv:cells"', JSON.stringify(runtime));
   const modules = await loadModules({
@@ -857,7 +857,7 @@ test("experimental component imports read live scalar bindings and retain lexica
   try {
     const result = emit(path);
     if (result.exitCode) throw new Error(new TextDecoder().decode(result.stderr));
-    const runtime = pathToFileURL(join(process.cwd(), "packages/weiv/src/runtime/box.ts")).href;
+    const runtime = pathToFileURL(join(process.cwd(), "packages/weiv/src/runtime/cell.ts")).href;
     const code = new TextDecoder().decode(result.stdout).replace('"weiv:cells"', JSON.stringify(runtime));
     const modules = await loadModules({
       "Live.mjs": code,

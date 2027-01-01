@@ -16,7 +16,7 @@ try {
     const entry = join(temp, `${name}.mjs`);
     writeFileSync(
       entry,
-      `export {observable,subscribe,snapshot,isObservable} from './${name}/observable.js'; export {createBox,createBoxScope} from './${name}/cell.js'; export {reactiveScheduler} from './${name}/reactive-core.js';`,
+      `export {observable,subscribe,snapshot,isObservable} from './${name}/observable.js'; export {createCell,createCellScope} from './${name}/cell.js'; export {reactiveScheduler} from './${name}/reactive-core.js';`,
     );
     copies.push(await import(pathToFileURL(entry)));
     const bundled = join(temp, `${name}-bundle.mjs`);
@@ -33,12 +33,12 @@ try {
     assert.equal(runtime.observable(shared), shared);
     assert.equal(runtime.isObservable(shared), true);
     const snapshot = first.snapshot(shared);
-    assert.equal(runtime.createBox(snapshot).value, snapshot);
+    assert.equal(runtime.createCell(snapshot).value, snapshot);
   }
-  const a = copies[1].createBox(shared),
-    b = copies[3].createBox({ count: 0 });
+  const a = copies[1].createCell(shared),
+    b = copies[3].createCell({ count: 0 });
   const updates = [];
-  const scope = copies[2].createBoxScope(dirty => updates.push([...dirty].sort()));
+  const scope = copies[2].createCellScope(dirty => updates.push([...dirty].sort()));
   scope.watch(a, "shared");
   scope.watch(b, "other");
   shared.child.count++;
@@ -70,7 +70,7 @@ try {
       root: { pending: new Map(), scheduled: false },
     },
   });
-  const target = first.createBox({ count: 0 });
+  const target = first.createCell({ count: 0 });
   assert.equal(first.isObservable(legacy), false);
   assert.throws(() => first.observable(legacy), /Incompatible Weiv observable runtime or realm/);
   assert.throws(() => first.subscribe(legacy, () => {}), /Incompatible Weiv observable runtime or realm/);
@@ -80,7 +80,7 @@ try {
   assert.equal(adapted.count, 5);
   assert.equal(adapted.self, adapted);
   assert(Object.isFrozen(adapted));
-  assert.equal(copies[3].createBox(adapted).value, adapted);
+  assert.equal(copies[3].createCell(adapted).value, adapted);
   assert.equal(Object.getOwnPropertySymbols(adapted).length, 0);
   console.log(
     "Compatible runtime copies share proxies, snapshots and scheduler; incompatible branded data requires explicit transfer",
