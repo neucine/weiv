@@ -46,7 +46,7 @@ The legacy-retirement checkpoint passed:
 
 - Zig 0.16.0 build and compiler tests
 - 49 Rust parser/backend tests
-- 170 component/runtime/inspection/UI-core tests with 1,376 assertions
+- component, runtime and inspection tests
 - the 204-operation/context mounted reactivity matrix
 - all 14 sequential package/plugin checks
 - actual default CLI/Vite/Bun shared-state builds, retired-mode rejection,

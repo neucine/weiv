@@ -6,6 +6,6 @@ test "$(uname -s)" = Darwin
 node --test .buildkite/scripts/publish-release.test.mjs
 npm ci --ignore-scripts --no-audit --no-fund
 npm run format:check
-bun test test/runtime test/ui-core
+bun test test/runtime
 npm ci --prefix packages/vscode-extension --ignore-scripts --no-audit --no-fund
 npm test --prefix packages/vscode-extension

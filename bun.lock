@@ -10,24 +10,6 @@
         "vite": "^7.3.8",
       },
     },
-    "packages/ui-components": {
-      "name": "@weivjs/ui-components",
-      "version": "0.1.0",
-      "peerDependencies": {
-        "@weivjs/ui-theme-default": "^0.1.0",
-      },
-    },
-    "packages/ui-core": {
-      "name": "@weivjs/ui-core",
-      "version": "0.1.0",
-    },
-    "packages/ui-theme-default": {
-      "name": "@weivjs/ui-theme-default",
-      "version": "0.1.0",
-      "peerDependencies": {
-        "@weivjs/ui-core": "^0.1.0",
-      },
-    },
     "packages/weiv": {
       "name": "weivjs",
       "version": "0.1.2",
@@ -209,12 +191,6 @@
     "@types/sizzle": ["@types/sizzle@2.3.10", "https://smbuild.jfrog.io/artifactory/api/npm/siteminder-npm/@types/sizzle/-/sizzle-2.3.10.tgz", {}, "sha512-TC0dmN0K8YcWEAEfiPi5gJP14eJe30TTGjkvek3iM/1NdHHsdCA/Td6GvNndMOo/iSnIsZ4HuuhrYPDAmbxzww=="],
 
     "@types/yauzl": ["@types/yauzl@2.10.3", "https://smbuild.jfrog.io/artifactory/api/npm/siteminder-npm/@types/yauzl/-/yauzl-2.10.3.tgz", { "dependencies": { "@types/node": "*" } }, "sha512-oJoftv0LSuaDZE3Le4DbKX+KS9G36NzOeSap90UIK0yMA/NhKJhqlSGtNDORNRaIbQfzjXDrQa0ytJ6mNRGz/Q=="],
-
-    "@weivjs/ui-components": ["@weivjs/ui-components@workspace:packages/ui-components"],
-
-    "@weivjs/ui-core": ["@weivjs/ui-core@workspace:packages/ui-core"],
-
-    "@weivjs/ui-theme-default": ["@weivjs/ui-theme-default@workspace:packages/ui-theme-default"],
 
     "@weivjs/weiv-darwin-arm64": ["@weivjs/weiv-darwin-arm64@0.1.2", "", { "os": "darwin", "cpu": "arm64" }, "sha512-OJY3TOI1hBV2I6mc92Xb2e1fEr3C007yXioQ1WKQKVM0Kleo7nGcDvPXXwq5u9vReJBZR9kqriv9K/X8vj6stQ=="],
 

@@ -3,15 +3,11 @@
   "files": {
     "includes": [
       "package.json",
-      "apps/storybook/.storybook/**/*.{ts,tsx,js,mjs,cjs,json,css}",
-      "apps/storybook/stories/**/*.{ts,tsx,js,mjs,cjs,json,css}",
-      "apps/storybook/package.json",
       "packages/**/*.{ts,tsx,js,mjs,cjs,json,css}",
       "test/**/*.{ts,tsx,js,mjs,cjs,json,css}",
       "tools/**/*.{ts,tsx,js,mjs,cjs,json,css}",
       "docs/site/site.json",
       "!test/fixtures/expected/**",
-      "!apps/storybook/storybook-static/**",
       "!**/dist/**",
       "!**/target/**",
       "!**/node_modules/**",

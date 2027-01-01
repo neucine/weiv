@@ -306,71 +306,6 @@ test "edge-34" {
     };
     assert(false);
 }
-test "apps/storybook/stories/ui-core/DialogBasic.weiv" {
-    const doc = parse("<template>\n  <section class=\"story-root\">\n    <wui-dialog :data-state=\"open ? 'open' : 'closed'\">\n      <wui-dialog-trigger>\n        <button class=\"wv-button\" @click=\"openDialog\">Open dialog</button>\n      </wui-dialog-trigger>\n      <p class=\"wv-help\">State: {{ open ? \"open\" : \"closed\" }}</p>\n\n      <wui-dialog-overlay\n        class=\"dialog-overlay\"\n        :style=\"open ? 'display:grid' : 'display:none'\"\n        @click=\"onBackdropClick\"\n      >\n        <wui-dialog-content class=\"dialog-content\" @click=\"stopBubbling\">\n        <wui-dialog-title class=\"dialog-title\">Dialog preview</wui-dialog-title>\n        <wui-dialog-description class=\"wv-help\">\n          This canvas now uses the same wui-dialog API shape.\n        </wui-dialog-description>\n        <wui-dialog-footer class=\"dialog-footer\">\n          <button class=\"wv-button\" @click=\"closeDialog\">Confirm</button>\n          <button class=\"wv-button story-cancel\" @click=\"closeDialog\">Cancel</button>\n        </wui-dialog-footer>\n      </wui-dialog-content>\n      </wui-dialog-overlay>\n    </wui-dialog>\n  </section>\n</template>\n\n<script lang=\"ts\">\n  let open = false;\n\n  function openDialog() {\n    open = true;\n  }\n\n  function closeDialog() {\n    open = false;\n  }\n\n  function onBackdropClick() {\n    closeDialog();\n  }\n\n  function stopBubbling(event: MouseEvent) {\n    event.stopPropagation();\n  }\n</script>\n\n<style>\n  .story-root {\n    display: grid;\n    gap: 12px;\n    max-width: 560px;\n  }\n\n  .dialog-overlay {\n    position: fixed;\n    inset: 0;\n    display: grid;\n    place-items: center;\n    background: rgba(7, 15, 31, 0.45);\n    z-index: 999;\n  }\n\n  .dialog-content {\n    width: min(480px, 90vw);\n    background: var(--weiv-color-surface);\n    color: var(--weiv-color-text);\n    border: 1px solid var(--weiv-color-border);\n    border-radius: var(--weiv-radius-lg);\n    padding: 20px;\n    box-shadow: var(--weiv-shadow-md);\n    display: grid;\n    gap: 12px;\n  }\n\n  .dialog-title {\n    display: block;\n    margin: 0;\n    font: 700 18px/1.2 var(--weiv-font-body);\n  }\n\n  .dialog-footer {\n    display: flex;\n    gap: 10px;\n  }\n\n  .story-cancel {\n    background: var(--weiv-color-surface);\n    color: var(--weiv-color-text);\n    border-color: var(--weiv-color-border);\n  }\n</style>\n".bytes()) catch (code) {
-        assert(false);
-        return;
-    };
-    expect_section(doc.template, [1, 9, 9, 9, 0, 10, 10, 1076, 1076, 1087]);
-    expect_section(doc.script, [1090, 1096, 1097, 1106, 1089, 1107, 1107, 1360, 1360, 1369]);
-    if doc.style is style {
-        expect_section(style, [1372, 1377, 1377, 1377, 1371, 1378, 1378, 2237, 2237, 2245]);
-    } else {
-        assert(false);
-    }
-}
-test "apps/storybook/stories/ui-core/DialogPreview.weiv" {
-    const doc = parse("<template>\n  <section class=\"dialog-story-shell\">\n    <h3>{{ props.title }}</h3>\n    <p class=\"wv-help\">{{ props.description }}</p>\n    <div class=\"dialog-story-actions\">\n      <button class=\"wv-button\" @click=\"emitConfirm\">Confirm</button>\n      <button class=\"wv-button dialog-story-cancel\" @click=\"emitCancel\">Cancel</button>\n    </div>\n  </section>\n</template>\n\n<script lang=\"ts\">\n  export interface Props {\n    title: string;\n    description: string;\n  }\n\n  export interface Emits {\n    confirm: void;\n    cancel: void;\n  }\n\n  export let props: Props;\n\n  function emitConfirm() {\n    emit(\"confirm\");\n  }\n\n  function emitCancel() {\n    emit(\"cancel\");\n  }\n</script>\n\n<style>\n  .dialog-story-shell {\n    display: grid;\n    gap: 12px;\n  }\n\n  .dialog-story-shell h3 {\n    margin: 0;\n    font: 700 18px/1.2 var(--weiv-font-body);\n    color: var(--weiv-color-text);\n  }\n\n  .dialog-story-actions {\n    display: flex;\n    gap: 10px;\n  }\n\n  .dialog-story-cancel {\n    background: var(--weiv-color-surface);\n    color: var(--weiv-color-text);\n    border-color: var(--weiv-color-border);\n  }\n</style>\n".bytes()) catch (code) {
-        assert(false);
-        return;
-    };
-    expect_section(doc.template, [1, 9, 9, 9, 0, 10, 10, 353, 353, 364]);
-    expect_section(doc.script, [367, 373, 374, 383, 366, 384, 384, 661, 661, 670]);
-    if doc.style is style {
-        expect_section(style, [673, 678, 678, 678, 672, 679, 679, 1087, 1087, 1095]);
-    } else {
-        assert(false);
-    }
-}
-test "packages/ui-components/src/WuiDialog.weiv" {
-    const doc = parse("<template>\n  <section class=\"wui-dialog\">\n    <button class=\"wv-button wui-dialog__trigger\" @click=\"openDialog\">\n      {{ props.triggerLabel ?? \"Open dialog\" }}\n    </button>\n\n    <div\n      #if=\"open\"\n      class=\"wui-dialog__backdrop\"\n      @click=\"onBackdropClick\"\n      @keydown=\"onBackdropKeydown\"\n      tabindex=\"-1\"\n    >\n      <section class=\"wui-dialog__surface\" :role=\"dialogRole\" :aria-modal=\"ariaModal\" :aria-labelledby=\"labelId\" :aria-describedby=\"descriptionId\">\n        <header class=\"wui-dialog__header\">\n          <h2 class=\"wui-dialog__title\" :id=\"labelId\">{{ props.title ?? \"Dialog\" }}</h2>\n          <button class=\"wv-button wui-dialog__close\" @click=\"closeDialog\">\n            {{ props.closeLabel ?? \"Close\" }}\n          </button>\n        </header>\n\n        <p class=\"wui-dialog__description\" :id=\"descriptionId\">{{ props.description ?? \"Dialog description\" }}</p>\n\n        <div class=\"wui-dialog__body\">\n          <slot>\n            <p class=\"wui-dialog__fallback\">Add dialog content here.</p>\n          </slot>\n        </div>\n      </section>\n    </div>\n  </section>\n</template>\n\n<script lang=\"ts\">\n  import { createDialogController } from \"@weivjs/ui-core\";\n\n  export interface Props {\n    triggerLabel?: string;\n    title?: string;\n    description?: string;\n    closeLabel?: string;\n  }\n\n  export let props: Props;\n\n  const dialog = createDialogController();\n\n  let open = dialog.open;\n  const a11y = dialog.getDialogA11yProps();\n  const dialogRole = a11y.role;\n  const ariaModal = a11y[\"aria-modal\"];\n  const labelId = dialog.labelId;\n  const descriptionId = dialog.descriptionId;\n\n  dialog.subscribe((nextOpen) => {\n    open = nextOpen;\n  });\n\n  function openDialog() {\n    dialog.openDialog();\n  }\n\n  function closeDialog() {\n    dialog.closeDialog();\n  }\n\n  function onBackdropClick(event: MouseEvent) {\n    const target = event.target as Element | null;\n    if (target?.classList.contains(\"wui-dialog__backdrop\")) {\n      dialog.closeDialog();\n    }\n  }\n\n  function onBackdropKeydown(event: KeyboardEvent) {\n    dialog.onKeydown(event);\n  }\n</script>\n\n<style>\n  .wui-dialog {\n    display: grid;\n    gap: var(--weiv-space-3);\n  }\n\n  .wui-dialog__backdrop {\n    position: fixed;\n    inset: 0;\n    z-index: 60;\n    display: grid;\n    place-items: center;\n    background: rgba(9, 16, 32, 0.48);\n    padding: var(--weiv-space-4);\n  }\n\n  .wui-dialog__surface {\n    width: min(560px, 100%);\n    border-radius: var(--weiv-radius-lg);\n    border: 1px solid var(--weiv-color-border);\n    background: var(--weiv-color-surface);\n    box-shadow: var(--weiv-shadow-md);\n    padding: var(--weiv-space-4);\n    display: grid;\n    gap: var(--weiv-space-3);\n  }\n\n  .wui-dialog__header {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: var(--weiv-space-3);\n  }\n\n  .wui-dialog__title {\n    margin: 0;\n    font: 650 1.05rem/1.2 var(--weiv-font-body);\n  }\n\n  .wui-dialog__description,\n  .wui-dialog__fallback {\n    margin: 0;\n    color: var(--weiv-color-muted);\n  }\n</style>\n".bytes()) catch (code) {
-        assert(false);
-        return;
-    };
-    expect_section(doc.template, [1, 9, 9, 9, 0, 10, 10, 1090, 1090, 1101]);
-    expect_section(doc.script, [1104, 1110, 1111, 1120, 1103, 1121, 1121, 2071, 2071, 2080]);
-    if doc.style is style {
-        expect_section(style, [2083, 2088, 2088, 2088, 2082, 2089, 2089, 3014, 3014, 3022]);
-    } else {
-        assert(false);
-    }
-}
-test "packages/ui-components/src/WuiDisclosure.weiv" {
-    const doc = parse("<template>\n  <section class=\"wui-disclosure\">\n    <button\n      class=\"wv-button wui-disclosure__trigger\"\n      :aria-expanded=\"ariaExpanded\"\n      :aria-controls=\"controlsId\"\n      @click=\"toggle\"\n    >\n      {{ props.label ?? \"Toggle\" }}\n    </button>\n\n    <div class=\"wui-disclosure__content\" :id=\"controlsId\" :hidden=\"hidden\">\n      <slot>\n        <p class=\"wui-disclosure__fallback\">Disclosure content.</p>\n      </slot>\n    </div>\n  </section>\n</template>\n\n<script lang=\"ts\">\n  import { createDisclosureController } from \"@weivjs/ui-core\";\n\n  export interface Props {\n    label?: string;\n    initialExpanded?: boolean;\n  }\n\n  export let props: Props;\n\n  const disclosure = createDisclosureController({\n    initialExpanded: props.initialExpanded ?? false,\n  });\n\n  let ariaExpanded = disclosure.getTriggerA11yProps()[\"aria-expanded\"];\n  let controlsId = disclosure.contentId;\n  let hidden = Boolean(disclosure.getContentA11yProps().hidden);\n\n  disclosure.subscribe(() => {\n    const trigger = disclosure.getTriggerA11yProps();\n    const content = disclosure.getContentA11yProps();\n    ariaExpanded = trigger[\"aria-expanded\"];\n    controlsId = trigger[\"aria-controls\"];\n    hidden = Boolean(content.hidden);\n  });\n\n  function toggle() {\n    disclosure.toggle();\n  }\n</script>\n\n<style>\n  .wui-disclosure {\n    display: grid;\n    gap: var(--weiv-space-3);\n  }\n\n  .wui-disclosure__content {\n    border: 1px solid var(--weiv-color-border);\n    border-radius: var(--weiv-radius-md);\n    background: var(--weiv-color-surface);\n    padding: var(--weiv-space-3);\n  }\n\n  .wui-disclosure__fallback {\n    margin: 0;\n    color: var(--weiv-color-muted);\n  }\n</style>\n".bytes()) catch (code) {
-        assert(false);
-        return;
-    };
-    expect_section(doc.template, [1, 9, 9, 9, 0, 10, 10, 450, 450, 461]);
-    expect_section(doc.script, [464, 470, 471, 480, 463, 481, 481, 1270, 1270, 1279]);
-    if doc.style is style {
-        expect_section(style, [1282, 1287, 1287, 1287, 1281, 1288, 1288, 1649, 1649, 1657]);
-    } else {
-        assert(false);
-    }
-}
-test "packages/ui-components/src/WuiTabs.weiv" {
-    const doc = parse("<template>\n  <section class=\"wui-tabs\">\n    <div class=\"wui-tabs__list\" role=\"tablist\" aria-orientation=\"horizontal\">\n      <button\n        class=\"wv-button wui-tabs__trigger\"\n        role=\"tab\"\n        :aria-selected=\"overviewSelected\"\n        @click=\"selectOverview\"\n        @keydown=\"handleKeydown\"\n      >\n        Overview\n      </button>\n      <button\n        class=\"wv-button wui-tabs__trigger\"\n        role=\"tab\"\n        :aria-selected=\"activitySelected\"\n        @click=\"selectActivity\"\n        @keydown=\"handleKeydown\"\n      >\n        Activity\n      </button>\n      <button\n        class=\"wv-button wui-tabs__trigger\"\n        role=\"tab\"\n        :aria-selected=\"settingsSelected\"\n        @click=\"selectSettings\"\n        @keydown=\"handleKeydown\"\n      >\n        Settings\n      </button>\n    </div>\n\n    <section class=\"wui-tabs__panel\" role=\"tabpanel\">\n      <div #if=\"selectedValue === 'Overview'\">\n        <slot name=\"overview\">\n          <p class=\"wui-tabs__fallback\">Overview content</p>\n        </slot>\n      </div>\n      <div #if=\"selectedValue === 'Activity'\">\n        <slot name=\"activity\">\n          <p class=\"wui-tabs__fallback\">Activity content</p>\n        </slot>\n      </div>\n      <div #if=\"selectedValue === 'Settings'\">\n        <slot name=\"settings\">\n          <p class=\"wui-tabs__fallback\">Settings content</p>\n        </slot>\n      </div>\n    </section>\n  </section>\n</template>\n\n<script lang=\"ts\">\n  import { createTabsController } from \"@weivjs/ui-core\";\n\n  export interface Props {\n    activationMode?: \"automatic\" | \"manual\";\n    initialTab?: \"Overview\" | \"Activity\" | \"Settings\";\n  }\n\n  export let props: Props;\n\n  const tabs = createTabsController({\n    tabs: [\"Overview\", \"Activity\", \"Settings\"],\n    initialValue: props.initialTab ?? \"Overview\",\n    activationMode: props.activationMode ?? \"automatic\",\n  });\n\n  let selectedValue = tabs.selectedValue;\n  let overviewSelected = selectedValue === \"Overview\" ? \"true\" : \"false\";\n  let activitySelected = selectedValue === \"Activity\" ? \"true\" : \"false\";\n  let settingsSelected = selectedValue === \"Settings\" ? \"true\" : \"false\";\n\n  tabs.subscribe((state) => {\n    selectedValue = state.selectedValue;\n    overviewSelected = selectedValue === \"Overview\" ? \"true\" : \"false\";\n    activitySelected = selectedValue === \"Activity\" ? \"true\" : \"false\";\n    settingsSelected = selectedValue === \"Settings\" ? \"true\" : \"false\";\n  });\n\n  function selectOverview() {\n    tabs.select(\"Overview\");\n  }\n\n  function selectActivity() {\n    tabs.select(\"Activity\");\n  }\n\n  function selectSettings() {\n    tabs.select(\"Settings\");\n  }\n\n  function handleKeydown(event: KeyboardEvent) {\n    tabs.onTabKeydown(event);\n  }\n</script>\n\n<style>\n  .wui-tabs {\n    display: grid;\n    gap: var(--weiv-space-3);\n  }\n\n  .wui-tabs__list {\n    display: flex;\n    gap: var(--weiv-space-2);\n    flex-wrap: wrap;\n  }\n\n  .wui-tabs__trigger[aria-selected=\"false\"] {\n    opacity: 0.75;\n  }\n\n  .wui-tabs__panel {\n    border: 1px solid var(--weiv-color-border);\n    border-radius: var(--weiv-radius-md);\n    background: var(--weiv-color-surface);\n    padding: var(--weiv-space-3);\n  }\n\n  .wui-tabs__fallback {\n    margin: 0;\n    color: var(--weiv-color-muted);\n  }\n</style>\n".bytes()) catch (code) {
-        assert(false);
-        return;
-    };
-    expect_section(doc.template, [1, 9, 9, 9, 0, 10, 10, 1391, 1391, 1402]);
-    expect_section(doc.script, [1405, 1411, 1412, 1421, 1404, 1422, 1422, 2676, 2676, 2685]);
-    if doc.style is style {
-        expect_section(style, [2688, 2693, 2693, 2693, 2687, 2694, 2694, 3200, 3200, 3208]);
-    } else {
-        assert(false);
-    }
-}
 test "test/examples/bare-import/App.weiv" {
     const doc = parse("<template>\n  <section>\n    <h1>{{ headline() }}</h1>\n  </section>\n</template>\n\n<script lang=\"ts\">\n  import { camelCase } from \"lodash-es\";\n\n  export interface Props {\n    title: string;\n  }\n\n  export let props: Props;\n\n  function headline() {\n    return camelCase(props.title);\n  }\n</script>\n".bytes()) catch (code) {
         assert(false);
@@ -1246,19 +1181,6 @@ test "test/examples/todomvc/TodoTextInput.weiv" {
     expect_section(doc.script, [192, 198, 199, 208, 191, 209, 209, 1012, 1012, 1021]);
     if doc.style is style {
         expect_section(style, [1024, 1029, 1029, 1029, 1023, 1030, 1030, 1809, 1809, 1817]);
-    } else {
-        assert(false);
-    }
-}
-test "test/examples/wui-phase1/App.weiv" {
-    const doc = parse("<template>\n  <main class=\"app\">\n    <h1>Wui Phase 1 Demo</h1>\n\n    <WuiDialog :triggerLabel=\"'Open release notes'\" :title=\"'Release Notes'\" :description=\"'Summary of this sprint output.'\" :closeLabel=\"'Done'\">\n      <ul class=\"app__list\">\n        <li>Dialog controller semantics now live in ui-core.</li>\n        <li>Public API is now Wui-prefixed Weiv components.</li>\n      </ul>\n    </WuiDialog>\n\n    <WuiDisclosure :label=\"'Toggle deployment details'\" :initialExpanded=\"true\">\n      <p>Deployment window: 02:00 - 03:00 UTC.</p>\n    </WuiDisclosure>\n\n    <WuiTabs :initialTab=\"'Overview'\" :activationMode=\"'automatic'\">\n      <template slot:overview>\n        <p>Overview slot content.</p>\n      </template>\n      <template slot:activity>\n        <p>Activity slot content.</p>\n      </template>\n      <template slot:settings>\n        <p>Settings slot content.</p>\n      </template>\n    </WuiTabs>\n  </main>\n</template>\n\n<script lang=\"ts\">\n  import WuiDialog from \"../../../packages/ui-components/src/WuiDialog.weiv\";\n  import WuiDisclosure from \"../../../packages/ui-components/src/WuiDisclosure.weiv\";\n  import WuiTabs from \"../../../packages/ui-components/src/WuiTabs.weiv\";\n\n  export interface Props {}\n\n  export let props: Props;\n</script>\n\n<style>\n  .app {\n    display: grid;\n    gap: 1rem;\n    max-width: 680px;\n    margin: 1.5rem auto;\n    font-family: \"IBM Plex Sans\", \"Avenir Next\", \"Segoe UI\", sans-serif;\n  }\n\n  .app__list {\n    margin: 0;\n    padding-left: 1.1rem;\n  }\n</style>\n".bytes()) catch (code) {
-        assert(false);
-        return;
-    };
-    expect_section(doc.template, [1, 9, 9, 9, 0, 10, 10, 909, 909, 920]);
-    expect_section(doc.script, [923, 929, 930, 939, 922, 940, 940, 1236, 1236, 1245]);
-    if doc.style is style {
-        expect_section(style, [1248, 1253, 1253, 1253, 1247, 1254, 1254, 1483, 1483, 1491]);
     } else {
         assert(false);
     }

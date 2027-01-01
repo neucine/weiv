@@ -11,9 +11,6 @@
 - [x] Split VS Code extension into a standalone repo and wire docs/publish flow around it
 - [x] Ship canonical CLI diagnostics mode (`--json-diagnostics`) with contract tests
 - [x] Normalize `weiv dev` info logs and harden watch ergonomics (tunable poll/debounce, scan throttling)
-- [x] Scaffold UI package split:
-  - `@weivjs/ui-core` (headless behavior primitives)
-  - `@weivjs/ui-theme-default` (token/theme starter)
 
 ## Must-Have (blocking v1)
 
@@ -78,15 +75,6 @@ See: https://weiv.dev/npm-single-package-distribution
 - Public reactivity APIs (signal/ref/proxy)
 - Testing helpers
 - Async resource primitives
-
-## UI Library Track (`@weivjs/ui-*`)
-
-- [x] Establish split architecture: headless core + themed visual layer
-- [x] Publishable package scaffolds for `@weivjs/ui-core` and `@weivjs/ui-theme-default`
-- [x] Implement first full primitive contract (Dialog: focus restore, escape, outside click semantics)
-- [ ] Add core form-control primitives (Field, Input, Select, Checkbox, Radio)
-- [ ] Add default theme variants and density modes
-- [x] Add UI package integration examples in Kanib or dedicated sample app
 
 ## VS Code Extension DX
 

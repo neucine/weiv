@@ -18,8 +18,6 @@ Public docs kept here:
 - [Terminology](./terminology.md)
 - [Status](./status.md)
 - [NPM Single-Package Distribution](./npm-single-package-distribution.md)
-- [UI Library Direction](./ui-library-direction.md)
-- [UI Library Spec](./ui-library-spec.md)
 
 This folder holds the public API contract and user guides. Neucine keeps
 internal design and planning records in its central documentation repository.

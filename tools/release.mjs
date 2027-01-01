@@ -211,7 +211,7 @@ function verify() {
     if (hadLegacy) renameSync(legacy, backup);
     try {
       copyFileSync(join(root, `packages/${weivPlatform.directory}/bin/${weivBinaryName}`), legacy);
-      run("bun", ["test", "test/component", "test/runtime", "test/ui-core", "test/inspect"], {
+      run("bun", ["test", "test/component", "test/runtime", "test/inspect"], {
         stdio: "inherit",
       });
       const cynaTestManifest =
