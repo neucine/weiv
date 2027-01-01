@@ -402,3 +402,120 @@ test("explicit snapshots stay immutable and can be replaced in cells", async () 
     scope.dispose();
   }
 });
+
+test("scalar cells retain subscriptions across object assignments and detach old aliases", async () => {
+  const cell = createCell<number | { count: number }>(0);
+  const raw = { count: 0 };
+  const shared = observable(raw);
+  const changes: string[][] = [];
+  const stop = subscribe(cell, paths => changes.push(Array.from(paths ?? [])));
+  try {
+    cell.value = 1;
+    cell.value = raw;
+    shared.count++;
+    await tick();
+    expect(cell.value).toBe(shared);
+    expect(changes).toEqual([["value", "value.count"]]);
+
+    cell.value = raw;
+    expect(() => Reflect.set(cell, "value", new Date())).toThrow();
+    await tick();
+    expect(changes).toHaveLength(1);
+    shared.count++;
+    await tick();
+    expect(changes[1]).toEqual(["value.count"]);
+
+    cell.value = 2;
+    await tick();
+    shared.count++;
+    await tick();
+    expect(changes).toEqual([["value", "value.count"], ["value.count"], ["value"]]);
+  } finally {
+    stop();
+  }
+});
+
+test("embedding a queued scalar preserves delivery order and existing subscriptions", async () => {
+  const cell = createCell(0);
+  const other = createCell(0);
+  const events: string[] = [];
+  const stop = subscribe(cell, () => events.push("cell"));
+  const stopOther = subscribe(other, () => events.push("other"));
+  cell.value++;
+  other.value++;
+  const parent = observable({ cell });
+  const stopParent = subscribe(parent, paths => events.push(...(paths ?? [])));
+  try {
+    expect(parent.cell).toBe(cell);
+    cell.value++;
+    await tick();
+    expect(events).toEqual(["cell", "other", "cell.value"]);
+    stop();
+    parent.cell.value++;
+    await tick();
+    expect(events).toEqual(["cell", "other", "cell.value", "cell.value"]);
+  } finally {
+    stop();
+    stopOther();
+    stopParent();
+  }
+});
+
+test("object cells release their graph after reset and can reattach during delivery", async () => {
+  const { scalarSubscriptions } = await import("../../packages/weiv/src/runtime/reactive-core");
+  const first = observable({ count: 0 });
+  const second = observable({ count: 0 });
+  const cell = createCell<number | typeof first>(first);
+  const changes: string[][] = [];
+  const stop = subscribe(cell, paths => {
+    changes.push(Array.from(paths ?? []));
+    if (changes.length === 1) cell.value = second;
+  });
+  try {
+    first.count++;
+    cell.value = 0;
+    await tick();
+    await tick();
+    expect(changes).toEqual([["value.count", "value"], ["value"]]);
+    second.count++;
+    await tick();
+    expect(changes[2]).toEqual(["value.count"]);
+    cell.value = 1;
+    await tick();
+    expect(scalarSubscriptions.has(cell)).toBe(true);
+    first.count++;
+    second.count++;
+    await tick();
+    expect(changes).toHaveLength(4);
+    cell.value = 2;
+    cell.value = 3;
+    await tick();
+    expect(changes[4]).toEqual(["value"]);
+  } finally {
+    stop();
+  }
+});
+
+test("a captured scalar listener stays cancelled when another cell resubscribes it", async () => {
+  const first = createCell(0);
+  const second = createCell(0);
+  let calls = 0;
+  const listener = () => calls++;
+  let stopSecond = subscribe(second, listener);
+  const stopFirst = subscribe(first, () => {
+    stopSecond();
+    stopSecond = subscribe(second, listener);
+  });
+  try {
+    first.value++;
+    second.value++;
+    await tick();
+    expect(calls).toBe(0);
+    second.value++;
+    await tick();
+    expect(calls).toBe(1);
+  } finally {
+    stopFirst();
+    stopSecond();
+  }
+});

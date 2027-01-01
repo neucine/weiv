@@ -5,6 +5,9 @@ for JavaScript and TypeScript analysis and the JavaScript runtime packaged by
 `weivjs`. Published native packages target macOS arm64, Linux x64 GNU, and
 Windows x64 GNU.
 
+[From a click to a DOM update](how-it-works.md) follows a counter through
+the compiler and shows how cells, subscriptions and DOM updates work together.
+
 ## Build and verify
 
 From the repository root, with Cyna 0.10.0, Cargo, and the macOS SDK installed:

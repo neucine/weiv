@@ -1,7 +1,7 @@
 // Internal runtime API. Component integration uses this queue rather than
 // introducing an independent scheduler for each kind of state.
 type Task = () => void;
-type PrepareNotification = () => Task;
+type PrepareNotification = (() => Task) & { discard?: Task };
 
 function reportErrors(errors: unknown[]) {
   const error = new AggregateError(errors, "Weiv reactive update failed");
@@ -39,6 +39,8 @@ export function createReactiveScheduler(
   function flush() {
     const errors: unknown[] = [];
     if (++waves > maxWaves) {
+      // Reset pending flags even when the wave limit drops queued work.
+      for (const prepare of notifications.values()) prepare.discard?.();
       notifications.clear();
       jobs.clear();
       scheduled = false;
@@ -110,4 +112,82 @@ export function sharedRuntime<T>(name: string, create: () => T): T {
 
 export const reactiveScheduler = sharedRuntime("weiv.reactivity.scheduler.v1", () =>
   createReactiveScheduler(),
+);
+
+export type Listener = (paths: ReadonlySet<string> | null) => void;
+
+export function registerListener(listeners: Set<Listener>, listener: Listener) {
+  // Resubscribing the same callback must not revive a captured registration.
+  const registration: Listener = paths => listener(paths);
+  listeners.add(registration);
+  return () => {
+    listeners.delete(registration);
+  };
+}
+
+export function captureListeners(listeners: Set<Listener>, paths: ReadonlySet<string> | null) {
+  const captured = Array.from(listeners);
+  return (errors: unknown[]) => {
+    for (const listener of captured) {
+      if (!listeners.has(listener)) continue;
+      try {
+        listener(paths);
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+  };
+}
+
+export class ScalarSubscriptions {
+  private registrations?: Set<Listener>;
+  private prepare?: PrepareNotification;
+
+  get listeners() {
+    return (this.registrations ??= new Set<Listener>());
+  }
+
+  pending = false;
+
+  notify() {
+    if (this.pending) return;
+    this.pending = true;
+    if (!this.prepare) {
+      this.prepare = () => this.capture();
+      this.prepare.discard = () => {
+        this.pending = false;
+      };
+    }
+    reactiveScheduler.notify(this, this.prepare);
+  }
+
+  private capture(): Task {
+    this.pending = false;
+    if (!this.registrations?.size) return () => {};
+    const listeners = this.registrations;
+    const paths = new Set(["value"]);
+    // Capture the registration before any listener runs, including other roots.
+    if (listeners.size === 1) {
+      const listener = listeners.values().next().value!;
+      return () => {
+        if (!listeners.has(listener)) return;
+        try {
+          listener(paths);
+        } catch (error) {
+          throw new AggregateError([error], "Weiv cell subscribers failed");
+        }
+      };
+    }
+    const deliver = captureListeners(listeners, paths);
+    return () => {
+      const errors: unknown[] = [];
+      deliver(errors);
+      if (errors.length) throw new AggregateError(errors, "Weiv cell subscribers failed");
+    };
+  }
+}
+
+export const scalarSubscriptions = sharedRuntime(
+  "weiv.reactivity.scalars.v1",
+  () => new WeakMap<object, ScalarSubscriptions>(),
 );

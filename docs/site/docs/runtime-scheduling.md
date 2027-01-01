@@ -52,10 +52,14 @@ reports an aggregate error in a later microtask.
 
 ## Tracking boundary
 
-Supported managed declarations and writes notify through cells and the common
-observable graph. Explicit observables notify only for writes through tracked
-values. Retained external raw references stay raw; use a subscription adapter
-when a library owns those writes.
+Weiv schedules updates for primitive assignments and nested changes to
+managed records and arrays in the same batch. If you replace a record with
+`null`, later writes to the old record stop updating that binding. Other
+bindings that still reference the record continue to receive updates.
+
+For external data, write through the reference returned by `observable()`.
+If a library keeps and mutates the original object, subscribe to its changes
+and copy the updates into managed state.
 
 See [Reactivity](./reactivity.md) for the bounded data/effect contract and
 [Shared State](./shared-state.md) for module ownership.

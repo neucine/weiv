@@ -2,7 +2,7 @@
 
 Supported template-dependent local and project shared state are reactive
 automatically inside Weiv's managed compilation boundary. Both use the same
-observable tracking and scheduling core. External mutable state needs a known
+update scheduler. External mutable state needs a known
 observable or subscription contract.
 
 ::: info Package version

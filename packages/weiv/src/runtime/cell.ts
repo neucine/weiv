@@ -1,10 +1,9 @@
-import { observable, subscribe } from "./observable.ts";
+import { createObservableCell, observable, subscribe } from "./observable.ts";
 import { reactiveScheduler } from "./reactive-core.ts";
 export { isObservable } from "./observable.ts";
 export { bindingObject, bindingIterator } from "./binding.ts";
 
-// Internal storage for compiler-managed bindings. A box reuses the observable
-// graph for both root replacement and nested writes; there is no cell scheduler.
+// Scalar bindings share the scheduler with object graphs and acquire a graph on demand.
 export type Cell<T> = { value: T };
 
 const classNameDescriptor = Object.getOwnPropertyDescriptor;
@@ -56,11 +55,7 @@ export function unbindCellValue<T>(value: T): T {
 }
 
 export function createCell<T>(value: T): Cell<T> {
-  const cell = observable({ value });
-  // Establish the root edge before subscriptions: shared values can change
-  // before any template has read this cell.
-  void cell.value;
-  return cell;
+  return createObservableCell(value);
 }
 
 // Normalize before a root assignment, so its expression result and subsequent

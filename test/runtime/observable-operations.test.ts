@@ -233,3 +233,52 @@ test("snapshots retain sparse array lengths and own __proto__ data without chang
   expect(2 in captured.items).toBe(false);
   expect(Object.isFrozen(captured.items)).toBe(true);
 });
+
+test("scalar writes preserve paths across shared roots and cycles", async () => {
+  const child = observable<{ count: number; self?: object }>({ count: 0 });
+  child.self = child;
+  const pair = observable({ left: child, right: child });
+  const outer = observable({ pair });
+  await tick();
+  const events: Array<ReadonlySet<string> | null> = [];
+  const stops = [child, pair, outer].map(source => subscribe(source, paths => events.push(paths)));
+  try {
+    child.count++;
+    child.count++;
+    await tick();
+    expect(events).toEqual([
+      null,
+      new Set(["left.count", "right.count"]),
+      new Set(["pair.left.count", "pair.right.count"]),
+    ]);
+  } finally {
+    for (const stop of stops) stop();
+  }
+});
+
+test("ordinary scalar writes respect descriptors, signed zero and repeated NaN", async () => {
+  const raw = { count: 0, other: NaN };
+  Object.defineProperty(raw, "count", { enumerable: false, configurable: false });
+  const state = observable(raw);
+  const changes: Array<ReadonlySet<string> | null> = [];
+  const stop = subscribe(state, paths => changes.push(paths));
+  try {
+    state.count = -0;
+    state.other = NaN;
+    await tick();
+    expect(changes).toEqual([new Set(["count"])]);
+    expect(Object.getOwnPropertyDescriptor(state, "count")).toEqual({
+      value: -0,
+      writable: true,
+      enumerable: false,
+      configurable: false,
+    });
+    const receiver = {};
+    expect(Reflect.set(state, "count", 42, receiver)).toBe(true);
+    expect(receiver).toEqual({ count: 42 });
+    await tick();
+    expect(changes).toHaveLength(1);
+  } finally {
+    stop();
+  }
+});
