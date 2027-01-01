@@ -50,12 +50,12 @@ pub fn emit(unit: &const ComponentUnit, evaluators: string, selection: &const Ce
         }
         i = i + 1;
     }
-    append(&out, "    return __weiv_scope;\n  }\n  function __weiv_setProps(nextProps) {\n    __weiv_propsCell.value = nextProps;\n    props = __weiv_propsCell.value;\n  }\n  function __weiv_setEventHandlers(nextHandlers) {\n    __weiv_handlers = nextHandlers;\n  }\n  function __weiv_subscribeImportedObservables(__weiv_instance) {\n    const __weiv_cellScope = __weiv_createCellScope((dirty) => { if (!__weiv_instance.destroyed) __weiv_instance.updateDirty({ bindings: [...dirty], paths: [] }, __weiv_instance.refresh()); });\n    __weiv_cellScope.watch(__weiv_propsCell, \"props\");\n");
+    append(&out, "    return __weiv_scope;\n  }\n  function __weiv_setProps(nextProps) {\n    __weiv_propsBox.value = nextProps;\n    props = __weiv_propsBox.value;\n  }\n  function __weiv_setEventHandlers(nextHandlers) {\n    __weiv_handlers = nextHandlers;\n  }\n  function __weiv_subscribeImportedObservables(__weiv_instance) {\n    const __weiv_boxScope = __weiv_createBoxScope((dirty) => { if (!__weiv_instance.destroyed) __weiv_instance.updateDirty({ bindings: [...dirty], paths: [] }, __weiv_instance.refresh()); });\n    __weiv_boxScope.watch(__weiv_propsBox, \"props\");\n");
     var subscription_index: usize = 0;
     while subscription_index < selection.local_subscriptions.len() {
         const subscription = &selection.local_subscriptions[subscription_index];
         if is_selected(selection, subscription.name) {
-            append(&out, $"    __weiv_cellScope.watch({subscription.name}, ");
+            append(&out, $"    __weiv_boxScope.watch({subscription.name}, ");
             emit_string(subscription.binding, &out);
             if subscription.guarded_alias {
                 append(&out, $", () => {subscription.binding}.value === {subscription.name}.value");
@@ -68,7 +68,7 @@ pub fn emit(unit: &const ComponentUnit, evaluators: string, selection: &const Ce
     subscription_index = 0;
     while subscription_index < selection.managed_subscriptions.len() {
         const subscription = &selection.managed_subscriptions[subscription_index];
-        append(&out, $"    __weiv_cellScope.watch(__weiv_publisher_{publisher_index}.getCell(");
+        append(&out, $"    __weiv_boxScope.watch(__weiv_publisher_{publisher_index}.getBox(");
         emit_string(subscription.name, &out);
         append(&out, "), ");
         emit_string(subscription.binding, &out);
@@ -95,12 +95,12 @@ pub fn emit(unit: &const ComponentUnit, evaluators: string, selection: &const Ce
             }
             if watched and not publisher_backed {
                 const name = record.local_name;
-                append(&out, $"    if (__weiv_isObservable(__weiv_import_{name})) \{ const __weiv_importedCell = __weiv_createCell(__weiv_import_{name});\n");
+                append(&out, $"    if (__weiv_isObservable(__weiv_import_{name})) \{ const __weiv_importedBox = __weiv_createBox(__weiv_import_{name});\n");
                 subscription_index = 0;
                 while subscription_index < selection.local_subscriptions.len() {
                     const subscription = &selection.local_subscriptions[subscription_index];
                     if subscription.name == name {
-                        append(&out, "      __weiv_cellScope.watch(__weiv_importedCell, ");
+                        append(&out, "      __weiv_boxScope.watch(__weiv_importedBox, ");
                         emit_string(subscription.binding, &out);
                         append(&out, ");\n");
                     }
@@ -111,6 +111,6 @@ pub fn emit(unit: &const ComponentUnit, evaluators: string, selection: &const Ce
         }
         import_index = import_index + 1;
     }
-    append(&out, "    return () => __weiv_cellScope.dispose();\n  }\n  return { scope: __weiv_scope, refresh: __weiv_refresh, setProps: __weiv_setProps, setEventHandlers: __weiv_setEventHandlers, subscribeImportedObservables: __weiv_subscribeImportedObservables };\n}\n");
+    append(&out, "    return () => __weiv_boxScope.dispose();\n  }\n  return { scope: __weiv_scope, refresh: __weiv_refresh, setProps: __weiv_setProps, setEventHandlers: __weiv_setEventHandlers, subscribeImportedObservables: __weiv_subscribeImportedObservables };\n}\n");
     return valid_text.from_bytes(out.view());
 }

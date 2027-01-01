@@ -336,7 +336,7 @@ test "explicit local cell selection lowers template writes and subscribes to dir
         panic("Expected selected cell module");
     };
     assert(slice.contains(output.code.bytes(), "__weiv_scope.value = value.value;".bytes()));
-    assert(slice.contains(output.code.bytes(), "__weiv_cellScope.watch(value, \"value\");".bytes()));
+    assert(slice.contains(output.code.bytes(), "__weiv_boxScope.watch(value, \"value\");".bytes()));
 }
 
 test "managed publisher selection emits module import and watcher" {
@@ -357,7 +357,7 @@ test "managed publisher selection emits module import and watcher" {
         panic("Expected publisher module");
     };
     assert(slice.contains(output.code.bytes(), "import { moduleState as __weiv_publisher_0 } from \"./state.mjs\";".bytes()));
-    assert(slice.contains(output.code.bytes(), "__weiv_cellScope.watch(__weiv_publisher_0.getCell(\"counter\"), \"value\");".bytes()));
+    assert(slice.contains(output.code.bytes(), "__weiv_boxScope.watch(__weiv_publisher_0.getBox(\"counter\"), \"value\");".bytes()));
 }
 
 test "selected observable import watches its requested binding" {
@@ -379,7 +379,7 @@ test "selected observable import watches its requested binding" {
         panic("Expected observable import module");
     };
     assert(slice.contains(output.code.bytes(), "if (__weiv_isObservable(__weiv_import_state))".bytes()));
-    assert(slice.contains(output.code.bytes(), "__weiv_cellScope.watch(__weiv_importedCell, \"state\");".bytes()));
+    assert(slice.contains(output.code.bytes(), "__weiv_boxScope.watch(__weiv_importedBox, \"state\");".bytes()));
 }
 
 test "region dependencies automatically subscribe observable imports" {
@@ -397,7 +397,7 @@ test "region dependencies select local cells for template event assignments" {
         panic("Expected inferred local cell module");
     };
     assert(slice.contains(output.code.bytes(), "__weiv_scope.value = value.value;".bytes()));
-    assert(slice.contains(output.code.bytes(), "__weiv_cellScope.watch(value, \"value\");".bytes()));
+    assert(slice.contains(output.code.bytes(), "__weiv_boxScope.watch(value, \"value\");".bytes()));
 }
 
 test "evaluator planning uses explicit scope tasks for deeply nested loops" {

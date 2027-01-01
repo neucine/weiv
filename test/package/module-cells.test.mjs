@@ -93,7 +93,7 @@ try {
   const entry = join(temp, "entry.mjs");
   writeFileSync(
     entry,
-    `export * as managed from './managed.mjs'; export * from './consumer.mjs'; export {moduleState} from './publisher.mjs'; export {createCellScope} from 'weiv:cells';`,
+    `export * as managed from './managed.mjs'; export * from './consumer.mjs'; export {moduleState} from './publisher.mjs'; export {createBoxScope} from 'weiv:cells';`,
   );
   const native = await import(pathToFileURL(join(temp, "source.mjs")));
   await build({
@@ -125,16 +125,16 @@ try {
       check,
       `
 import assert from 'node:assert/strict';
-import {managed as m, secondState, moduleState, createCellScope} from ${JSON.stringify(pathToFileURL(output).href)};
+import {managed as m, secondState, moduleState, createBoxScope} from ${JSON.stringify(pathToFileURL(output).href)};
 import * as native from ${JSON.stringify(pathToFileURL(join(temp, "source.mjs")).href)};
 assert.deepEqual(Object.keys(m).sort(), ${JSON.stringify(Object.keys(native).sort())});
 assert.equal(m.state,secondState);
 assert.equal(m.fn.name,'fn'); assert.equal(m.firstName,'fn');
 assert.equal(m.cls.name,'cls'); assert.equal(m.cls.label,'cls');
 assert.equal(m.multi,2); assert.equal(m.before,0); assert.equal(m.after,2);
-const updates=[]; const scope=createCellScope(dirty=>updates.push([...dirty]));
-scope.watch(moduleState.getCell('count'),'count'); scope.watch(moduleState.getCell('state'),'state');
-scope.watch(moduleState.getCell('declCount'),'declCount');scope.watch(moduleState.getCell('declState'),'declState');
+const updates=[]; const scope=createBoxScope(dirty=>updates.push([...dirty]));
+scope.watch(moduleState.getBox('count'),'count'); scope.watch(moduleState.getBox('state'),'state');
+scope.watch(moduleState.getBox('declCount'),'declCount');scope.watch(moduleState.getBox('declState'),'declState');
 assert.deepEqual(m.declarationUpdate(),native.declarationUpdate());
 assert.equal(m.declFn.name,'declFn');assert.equal(m.declClass.name,'declClass');assert.equal(m.declClass.label,'declClass');assert.equal(m.declClass.before,'declFn');
 assert.equal(m.increment(),0); assert.equal(m.prefix(),2); assert.equal(m.live,2); assert.equal(m.default,0);
@@ -180,9 +180,9 @@ scope.dispose();
     join(temp, "early.mjs"),
     `
     import {set,pattern} from './cyclic.mjs'; import {moduleState} from './publisher.mjs';
-    import {createCellScope} from ${JSON.stringify(runtime)};
+    import {createBoxScope} from ${JSON.stringify(runtime)};
     export const events=[]; export let updates=0;
-    export const scope=createCellScope(()=>{updates++}); scope.watch(moduleState.getCell('count'),'count');
+    export const scope=createBoxScope(()=>{updates++}); scope.watch(moduleState.getBox('count'),'count');
     try {set(()=>{events.push('rhs');return 1})} catch(error){events.push(error.name)}
     try {pattern(()=>{events.push('pattern-rhs');return {get count(){events.push('pattern-get');return 2}}})} catch(error){events.push(error.name)}
   `,
@@ -257,8 +257,8 @@ scope.dispose();
         join(dir, "early.mjs"),
         `import {read,readLater} from './subject.mjs';export {read,readLater};
       import {moduleState} from './publisher.mjs';export {moduleState};
-      import {createCellScope} from ${JSON.stringify(runtime)};
-      export const events=[];export let updates=0;export const scope=createCellScope(()=>updates++);scope.watch(moduleState.getCell('count'),'count');
+      import {createBoxScope} from ${JSON.stringify(runtime)};
+      export const events=[];export let updates=0;export const scope=createBoxScope(()=>updates++);scope.watch(moduleState.getBox('count'),'count');
       globalThis[${JSON.stringify(registry)}]={read,readLater,moduleState,scope,events,get updates(){return updates}};`,
       );
       await assert.rejects(import(pathToFileURL(join(dir, "subject.mjs"))), failure.error);
@@ -271,7 +271,7 @@ scope.dispose();
       await new Promise(resolve => queueMicrotask(resolve));
       assert.equal(early.updates, mode === "managed" ? 1 : 0);
       if (mode === "managed") {
-        assert.equal(early.moduleState.getCell("count").value, early.read());
+        assert.equal(early.moduleState.getBox("count").value, early.read());
         early.read().n++;
         await new Promise(resolve => queueMicrotask(resolve));
         assert.equal(early.updates, 2);
@@ -294,7 +294,7 @@ scope.dispose();
   const awaitedModule = await import(pathToFileURL(join(awaited, "subject.mjs")));
   const awaitedPublisher = await import(pathToFileURL(join(awaited, "publisher.mjs")));
   assert.equal(awaitedModule.count, 2);
-  assert.equal(awaitedPublisher.moduleState.getCell("count").value, 2);
+  assert.equal(awaitedPublisher.moduleState.getBox("count").value, 2);
   console.log(
     "Managed module ESM exports, identity, names, writes and notifications pass under Vite/Node and Bun",
   );

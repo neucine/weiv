@@ -108,8 +108,8 @@ test "project build emits local cell and imported observable fixture" {
     };
     assert(project.modules.len() == 3);
     const component = &project.modules[0];
-    assert(slice.contains(component.code.bytes(), "__weiv_cellScope.watch(count, \"count\");".bytes()));
-    assert(slice.contains(component.code.bytes(), "__weiv_cellScope.watch(__weiv_publisher_0.getCell(\"shared\"), \"shared\");".bytes()));
+    assert(slice.contains(component.code.bytes(), "__weiv_boxScope.watch(count, \"count\");".bytes()));
+    assert(slice.contains(component.code.bytes(), "__weiv_boxScope.watch(__weiv_publisher_0.getBox(\"shared\"), \"shared\");".bytes()));
     const state = &project.modules[1];
     assert(slice.starts_with(state.module_path.bytes(), "__weiv_modules/".bytes()));
     assert(slice.ends_with(state.module_path.bytes(), ".mjs".bytes()));
@@ -188,8 +188,8 @@ test "project build selects direct mutable managed publisher" {
     };
     assert(project.modules.len() == 3);
     const component = &project.modules[0];
-    assert(slice.contains(component.code.bytes(), "__weiv_publisher_0.getCell(\"count\")".bytes()));
-    assert(slice.contains(component.code.bytes(), "__weiv_publisher_1.getCell(\"other\")".bytes()));
+    assert(slice.contains(component.code.bytes(), "__weiv_publisher_0.getBox(\"count\")".bytes()));
+    assert(slice.contains(component.code.bytes(), "__weiv_publisher_1.getBox(\"other\")".bytes()));
     const state = &project.modules[1];
     assert(slice.contains(state.code.bytes(), "__weiv_afterModuleWrite".bytes()));
     const publisher = &project.modules[2];
@@ -214,7 +214,7 @@ test "project build follows local export and import aliases for managed state" {
     };
     assert(project.modules.len() == 3);
     const component = &project.modules[0];
-    assert(slice.contains(component.code.bytes(), "getCell(\"count\")".bytes()));
+    assert(slice.contains(component.code.bytes(), "getBox(\"count\")".bytes()));
     const publisher = &project.modules[2];
     assert(slice.ends_with(publisher.module_path.bytes(), ".publisher.mjs".bytes()));
     assert(slice.contains(component.code.bytes(), relative_output(component.module_path, publisher.module_path).bytes()));
@@ -235,7 +235,7 @@ test "project build resolves named reexport chain to owning publisher module" {
     const component = &project.modules[0];
     const publisher = &project.modules[4];
     assert(slice.contains(component.code.bytes(), relative_output(component.module_path, publisher.module_path).bytes()));
-    assert(slice.contains(component.code.bytes(), "getCell(\"count\")".bytes()));
+    assert(slice.contains(component.code.bytes(), "getBox(\"count\")".bytes()));
     assert(slice.ends_with(publisher.module_path.bytes(), ".publisher.mjs".bytes()));
 }
 
@@ -254,7 +254,7 @@ test "project build resolves star reexport to owning publisher module" {
     const component = &project.modules[0];
     const publisher = &project.modules[3];
     assert(slice.contains(component.code.bytes(), relative_output(component.module_path, publisher.module_path).bytes()));
-    assert(slice.contains(component.code.bytes(), "getCell(\"count\")".bytes()));
+    assert(slice.contains(component.code.bytes(), "getBox(\"count\")".bytes()));
     assert(slice.ends_with(publisher.module_path.bytes(), ".publisher.mjs".bytes()));
 }
 

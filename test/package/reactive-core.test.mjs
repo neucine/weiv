@@ -24,10 +24,10 @@ try {
     `
     export { mount as mountCells } from "./Compiled.mjs";
     import { observable, subscribe, snapshot } from "weiv:observable";
-    import { createCell, createCellScope } from "weiv:cells";
+    import { createBox, createBoxScope } from "weiv:cells";
     export async function checkSnapshotCell() {
       const source = observable({ nested: { count: 0 } });
-      const captured = createCell(snapshot(source));
+      const captured = createBox(snapshot(source));
       source.nested.count = 1;
       await new Promise(resolve => queueMicrotask(resolve));
       const retained = captured.value.nested.count;
@@ -36,9 +36,9 @@ try {
     }
     export async function checkCells() {
       const shared = observable({ count: 0 });
-      const object = createCell(shared), scalar = createCell(0);
+      const object = createBox(shared), scalar = createBox(0);
       const updates = [];
-      const scope = createCellScope(dirty => updates.push([...dirty].sort()));
+      const scope = createBoxScope(dirty => updates.push([...dirty].sort()));
       scope.watch(object, "object"); scope.watch(scalar, "scalar");
       shared.count++; scalar.value++;
       await new Promise(resolve => queueMicrotask(resolve));

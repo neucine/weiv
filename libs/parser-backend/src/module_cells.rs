@@ -43,7 +43,7 @@ impl Lower<'_> {
         }
         self.wrappers.push(Wrapper {
             span: expression.span(),
-            before: "__weiv_normalizeCellValue(".into(),
+            before: "__weiv_normalizeBoxValue(".into(),
             after: ")".into(),
         });
     }
@@ -67,7 +67,7 @@ impl Lower<'_> {
             return;
         }
         let name = id.name.as_str();
-        self.wrappers.push(Wrapper {span:id.span,before:format!("{}__weiv_assignmentTarget(() => {name}, __weiv_next => __weiv_afterModuleWrite(() => __weiv_module, {name:?}, (",if shorthand {format!("{name}: ")} else {String::new()}),after:format!(" = __weiv_normalizeCellValue(__weiv_next)), () => {name})).value")});
+        self.wrappers.push(Wrapper {span:id.span,before:format!("{}__weiv_assignmentTarget(() => {name}, __weiv_next => __weiv_afterModuleWrite(() => __weiv_module, {name:?}, (",if shorthand {format!("{name}: ")} else {String::new()}),after:format!(" = __weiv_normalizeBoxValue(__weiv_next)), () => {name})).value")});
     }
 
     fn named_default(&mut self, id: &IdentifierReference<'_>, value: &Expression<'_>) {
@@ -315,7 +315,7 @@ pub fn lower(
         events.push((position, true, usize::MAX, text));
     }
     events.sort_by_key(|event| event.0); // stable: preserve nesting order above
-    let mut output = format!("import {{normalizeCellValue as __weiv_normalizeCellValue, afterModuleWrite as __weiv_afterModuleWrite, assignmentTarget as __weiv_assignmentTarget, initialModuleValue as __weiv_initialModuleValue, bindingObject as __weiv_bindingObject, bindingIterator as __weiv_bindingIterator, initializeClassName as __weiv_initializeClassName}} from 'weiv:cells';\nimport {{moduleState as __weiv_module}} from {};\n", serde_json::to_string(companion).unwrap());
+    let mut output = format!("import {{normalizeBoxValue as __weiv_normalizeBoxValue, afterModuleWrite as __weiv_afterModuleWrite, assignmentTarget as __weiv_assignmentTarget, initialModuleValue as __weiv_initialModuleValue, bindingObject as __weiv_bindingObject, bindingIterator as __weiv_bindingIterator, initializeClassName as __weiv_initializeClassName}} from 'weiv:cells';\nimport {{moduleState as __weiv_module}} from {};\n", serde_json::to_string(companion).unwrap());
     let mut previous = 0;
     for (position, _, _, text) in events {
         output.push_str(&source[previous..position]);

@@ -26,7 +26,7 @@
         { "text": "Getting Started", "link": "/getting-started" },
         { "text": "Template Syntax", "link": "/template-syntax" },
         { "text": "Reactivity", "link": "/reactivity" },
-        { "text": "How Cells Work", "link": "/cells" },
+        { "text": "How Boxes Work", "link": "/boxes" },
         { "text": "Bundling", "link": "/bundling" },
         { "text": "Props And Emits", "link": "/props-and-emits" },
         { "text": "VS Code Extension", "link": "/vscode-extension" },

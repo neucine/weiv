@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 318" role="img" aria-labelledby="title desc">
   <title id="title">Two writes, one text update</title>
-  <desc id="desc">The cell changes on each increment. The displayed number stays at zero until the microtask updates it to two.</desc>
+  <desc id="desc">The box changes on each increment. The displayed number stays at zero until the microtask updates it to two.</desc>
   <rect width="560" height="318" rx="16" fill="#f5f8fc"/>
   <g font-family="system-ui, sans-serif" font-size="19" fill="#21354a">
     <g font-weight="650">
       <text x="24" y="39">Step</text>
-      <text x="310" y="39" text-anchor="middle" fill="#175db3">Cell</text>
+      <text x="310" y="39" text-anchor="middle" fill="#175db3">Box</text>
       <text x="466" y="39" text-anchor="middle" fill="#006856">On screen</text>
     </g>
     <path d="M24 55H536 M24 227H536" stroke="#b6c8d9" stroke-dasharray="5 4"/>

@@ -26,7 +26,7 @@ transpileRuntimeTsToJs(
   resolve(canonicalRuntimeRoot, "binding.ts"),
   resolve(distRoot, "runtime", "binding.js"),
 );
-transpileRuntimeTsToJs(resolve(canonicalRuntimeRoot, "cell.ts"), resolve(distRoot, "runtime", "cell.js"));
+transpileRuntimeTsToJs(resolve(canonicalRuntimeRoot, "box.ts"), resolve(distRoot, "runtime", "cell.js"));
 transpileRuntimeTsToJs(
   resolve(canonicalRuntimeRoot, "reactive-core.ts"),
   resolve(distRoot, "runtime", "reactive-core.js"),

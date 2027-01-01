@@ -174,7 +174,7 @@ export class ScalarSubscriptions {
         try {
           listener(paths);
         } catch (error) {
-          throw new AggregateError([error], "Weiv cell subscribers failed");
+          throw new AggregateError([error], "Weiv box subscribers failed");
         }
       };
     }
@@ -182,7 +182,7 @@ export class ScalarSubscriptions {
     return () => {
       const errors: unknown[] = [];
       deliver(errors);
-      if (errors.length) throw new AggregateError(errors, "Weiv cell subscribers failed");
+      if (errors.length) throw new AggregateError(errors, "Weiv box subscribers failed");
     };
   }
 }

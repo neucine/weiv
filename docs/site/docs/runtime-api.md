@@ -110,7 +110,7 @@ await router.ready;
 
 ## Integration
 
-Generated components connect managed local/shared cells and recognized imported
+Generated components connect managed local/shared boxes and recognized imported
 observables to instance-owned subscriptions. State writes are immediate; later DOM
 patches are microtask-batched. Destroying an instance cancels its queued work and
 releases subscriptions without destroying shared state. See

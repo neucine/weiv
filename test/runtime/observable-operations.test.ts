@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { observable, subscribe, snapshot, isObservable } from "../../packages/weiv/src/runtime/observable";
-import { createCell, createCellScope } from "../../packages/weiv/src/runtime/cell";
+import { createBox, createBoxScope } from "../../packages/weiv/src/runtime/box";
 const tick = () => new Promise<void>(resolve => queueMicrotask(resolve));
 
 test("array length keeps native coercion and detaches children inserted during conversion", async () => {
@@ -188,11 +188,11 @@ test("Reflect.set respects other receivers without dirtying or unwrapping into t
 
 test("same shared value assignments are silent even when initially stored as a proxy", async () => {
   const shared = observable({ count: 0 });
-  const cell = createCell(shared);
+  const box = createBox(shared);
   let calls = 0;
-  const scope = createCellScope(() => calls++);
-  scope.watch(cell, "value");
-  cell.value = shared;
+  const scope = createBoxScope(() => calls++);
+  scope.watch(box, "value");
+  box.value = shared;
   await tick();
   expect(calls).toBe(0);
   shared.count++;
